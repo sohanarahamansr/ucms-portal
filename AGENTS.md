@@ -4,7 +4,7 @@ UCHMS — university club management portal. Two independent apps, no monorepo t
 
 ## Layout
 
-- `backend/` — Express 5 + Mongoose API (CommonJS). Entry: `backend/server.js`. Routes in `backend/routes/` mounted at `/api/auth`, `/api/clubs`, `/api/events`; schemas in `backend/models/` (Club, Event, Membership, Notice, User).
+- `backend/` — Express 5 + Mongoose API (CommonJS). Entry: `backend/server.js`. Routes in `backend/routes/` mounted at `/api/auth`, `/api/clubs`, `/api/events`, `/api/users`; schemas in `backend/models/` (Club, Event, Membership, Notice, User). Shared executive-role guard in `backend/utils/requireExecutive.js` (no auth middleware — write endpoints take `user_id` in body/query and verify `role === 'executive'` server-side).
 - `frontend/` — Capacitor 9 Android app, plain JS + Tailwind (CDN), no framework/build step. UI in `index.html`, logic in `app.js`.
 
 ## Running
@@ -23,6 +23,7 @@ UCHMS — university club management portal. Two independent apps, no monorepo t
 
 ## API surface (frontend expects exactly these)
 
-- `POST /api/auth/register`, `POST /api/auth/login`
-- `GET|POST /api/clubs`, `POST /api/clubs/apply`, `GET|PATCH /api/clubs/memberships[/:id]`, `GET|POST /api/clubs/notices`
+- `POST /api/auth/register`, `POST /api/auth/login` (rate-limited; 10 wrong passwords locks the account for 10 minutes)
+- `GET|POST /api/clubs`, `PATCH /api/clubs/:id`, `POST /api/clubs/apply`, `GET|PATCH /api/clubs/memberships[/:id]`, `GET|POST /api/clubs/notices`, `PATCH|DELETE /api/clubs/notices/:id`
 - `GET|POST /api/events`, `POST /api/events/:id/rsvp`, `PATCH /api/events/:id/attendance`, `GET /api/events/portfolio/:user_id` (PDF via pdfkit)
+- `GET /api/users`, `PATCH /api/users/:id/role`, `DELETE /api/users/:id` — executive-only (list excludes `password_hash`; can't change/delete your own account; delete cascades memberships + posted notices)

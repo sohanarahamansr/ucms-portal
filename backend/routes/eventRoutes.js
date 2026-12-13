@@ -3,6 +3,7 @@ const PDFDocument = require('pdfkit');
 const Event = require('../models/Event');
 const User = require('../models/User');
 const Membership = require('../models/Membership');
+const requireExecutive = require('../utils/requireExecutive');
 
 const router = express.Router();
 
@@ -12,10 +13,11 @@ router.get('/', async (req, res) => {
   res.json(events);
 });
 
-// Create an Event (FR-TAC-03)
+// Create an Event (FR-TAC-03) — executive only
 router.post('/', async (req, res) => {
   try {
-    const { club_id, title, date_time, venue, capacity } = req.body;
+    const { club_id, title, date_time, venue, capacity, user_id } = req.body;
+    if (!(await requireExecutive(user_id, res))) return;
     const event = await Event.create({ club_id, title, date_time, venue, capacity });
     res.status(201).json(event);
   } catch (err) {
@@ -43,10 +45,11 @@ router.post('/:id/rsvp', async (req, res) => {
   }
 });
 
-// Executive Marks Attendance (FR-TAC-04)
+// Executive Marks Attendance (FR-TAC-04) — executive only
 router.patch('/:id/attendance', async (req, res) => {
   try {
     const { user_id, attended_status, role } = req.body;
+    if (!(await requireExecutive(user_id, res))) return;
     const event = await Event.findById(req.params.id);
     const record = event.registration_records.find((r) => r.user_id.toString() === user_id);
     if (!record) return res.status(404).json({ error: 'Registration record not found.' });

@@ -2,25 +2,43 @@ const express = require('express');
 const Club = require('../models/Club');
 const Membership = require('../models/Membership');
 const Notice = require('../models/Notice');
-const User = require('../models/User');
+const requireExecutive = require('../utils/requireExecutive');
 
 const router = express.Router();
-
-// Notices policy: students read-only, executives full CRUD.
-// No auth middleware in this app — the acting user id comes from the request,
-// so verify their role server-side before any write.
-async function requireExecutive(userId, res) {
-  if (!userId) { res.status(400).json({ error: 'user_id required.' }); return false; }
-  const user = await User.findById(userId);
-  if (!user) { res.status(404).json({ error: 'User not found.' }); return false; }
-  if (user.role !== 'executive') { res.status(403).json({ error: 'Executive access required.' }); return false; }
-  return true;
-}
 
 // Get all 5 clubs
 router.get('/', async (req, res) => {
   const clubs = await Club.find();
   res.json(clubs);
+});
+
+// Create a club — executive only
+router.post('/', async (req, res) => {
+  try {
+    const { user_id, club_name, category, description } = req.body;
+    if (!(await requireExecutive(user_id, res))) return;
+    const club = await Club.create({ club_name, category, description });
+    res.status(201).json(club);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Update club details — executive only
+router.patch('/:id', async (req, res) => {
+  try {
+    const { user_id, club_name, category, description } = req.body;
+    if (!(await requireExecutive(user_id, res))) return;
+    const update = {};
+    if (club_name !== undefined) update.club_name = club_name;
+    if (category !== undefined) update.category = category;
+    if (description !== undefined) update.description = description;
+    const updated = await Club.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    if (!updated) return res.status(404).json({ error: 'Club not found.' });
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
 });
 
 // Apply to a club (FR-OP-04)

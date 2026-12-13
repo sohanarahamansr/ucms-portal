@@ -124,9 +124,22 @@
             <button id="side-events" onclick="showSection('events')" class="side-link">
               <i class="ph ph-calendar-check"></i> Events
             </button>
-            <button id="side-exec" onclick="showSection('exec')" class="side-link hidden">
-              <i class="ph ph-shield-check"></i> Approval Panel
-            </button>
+
+            <!-- Executive group (only visible to executives) -->
+            <div id="exec-nav-group" class="hidden">
+              <hr class="my-2 border-slate-200" />
+              <p class="px-3 pt-1 pb-1 text-xs font-bold uppercase tracking-wide text-slate-400">Executive</p>
+              <button id="side-clubman" onclick="showSection('clubman')" class="side-link">
+                <i class="ph ph-note-pencil"></i> Club Details
+              </button>
+              <button id="side-exec" onclick="showSection('exec')" class="side-link">
+                <i class="ph ph-shield-check"></i> Membership Approval
+              </button>
+              <button id="side-users" onclick="showSection('users')" class="side-link">
+                <i class="ph ph-users-three"></i> User Manager
+              </button>
+            </div>
+
             <hr class="my-2 border-slate-200" />
             <button onclick="downloadPDF()" class="side-link text-emerald-700 hover:bg-emerald-50">
               <i class="ph ph-file-pdf"></i> Download PDF
@@ -183,8 +196,8 @@
         </h2>
         <div id="events-list" class="space-y-3 mb-6"></div>
 
-        <!-- Executive Create Event Form -->
-        <details class="border-t pt-4">
+        <!-- Executive Create Event Form (executives only) -->
+        <details id="event-post-panel" class="hidden border-t pt-4">
           <summary class="cursor-pointer font-semibold text-sm text-slate-600 flex items-center gap-2">
             <i class="ph ph-calendar-plus"></i> + Executive Control: Create Event
           </summary>
@@ -207,6 +220,36 @@
           <i class="ph ph-shield-check"></i> Executive Panel: Pending Membership Applications
         </h2>
         <div id="pending-apps" class="space-y-2"></div>
+      </div>
+
+      <!-- 5. Club Details: Add & Edit (executives only) -->
+      <div id="club-manage-section" class="hidden bg-white p-6 rounded-xl shadow">
+        <h2 class="text-lg font-bold mb-4 text-indigo-700 flex items-center gap-2">
+          <i class="ph ph-buildings"></i> Club Details: Add & Edit
+        </h2>
+        <form id="club-form" class="grid md:grid-cols-2 gap-3 mb-5 border-b pb-4">
+          <input type="text" id="club-name" placeholder="Club Name (e.g. Robotics Club)" required maxlength="60" class="border p-2 rounded" />
+          <input type="text" id="club-category" placeholder="Category (e.g. Technical, max 20 chars)" required maxlength="20" class="border p-2 rounded" />
+          <textarea id="club-desc" placeholder="Description (10-500 chars)" required minlength="10" maxlength="500" rows="2" class="border p-2 rounded md:col-span-2"></textarea>
+          <div class="md:col-span-2 flex gap-2 justify-end">
+            <button type="button" id="club-cancel" onclick="resetClubForm()" class="hidden bg-slate-400 hover:bg-slate-500 text-white px-4 py-2 rounded text-sm font-semibold flex items-center gap-1">
+              <i class="ph ph-x"></i> Cancel
+            </button>
+            <button type="submit" id="club-submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded text-sm font-semibold flex items-center gap-1">
+              <i class="ph ph-plus-circle"></i> Add Club
+            </button>
+          </div>
+        </form>
+        <div id="club-manage-list" class="space-y-2"></div>
+      </div>
+
+      <!-- 6. User Manager (executives only) -->
+      <div id="users-section" class="hidden bg-white p-6 rounded-xl shadow">
+        <h2 class="text-lg font-bold mb-4 text-indigo-700 flex items-center gap-2">
+          <i class="ph ph-users-three"></i> User Manager
+        </h2>
+        <input type="text" id="user-search" oninput="filterUsers()" placeholder="Search by name, ID or email..." class="w-full border p-2 rounded mb-3" />
+        <div id="users-list" class="space-y-2"></div>
       </div>
 
         </div><!-- /content area -->

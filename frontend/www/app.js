@@ -40,7 +40,9 @@ const SECTION_IDS = {
   clubs: "clubs-section",
   notices: "notices-section",
   events: "events-section",
-  exec: "exec-panel"
+  exec: "exec-panel",
+  clubman: "club-manage-section",
+  users: "users-section"
 };
 
 function showSection(name) {
@@ -141,15 +143,16 @@ async function showDashboard() {
   document.getElementById("nav-menu").classList.add("hidden");
   document.getElementById("nav-user-name").innerText = `${currentUser.full_name} (${currentUser.student_id})`;
 
-  // Executive-only: approval panel in sidebar + post-notice form (students never see them)
-  document.getElementById("side-exec").classList.toggle("hidden", !isExecutive());
+  // Executive-only: sidebar group (Club Details / Approval / User Manager) + forms
+  document.getElementById("exec-nav-group").classList.toggle("hidden", !isExecutive());
   document.getElementById("notice-post-panel").classList.toggle("hidden", !isExecutive());
+  document.getElementById("event-post-panel").classList.toggle("hidden", !isExecutive());
 
   showSection("clubs");
 
-  await loadClubsAndMemberships();
-  await loadNotices();
-  await loadEvents();
+  const loads = [loadClubsAndMemberships(), loadNotices(), loadEvents()];
+  if (isExecutive()) loads.push(loadClubManage(), loadUsers());
+  await Promise.all(loads);
 }
 
 async function loadClubsAndMemberships() {
@@ -340,7 +343,7 @@ async function loadEvents() {
             ${!myRec
               ? `<button onclick="rsvpEvent('${ev._id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded text-xs flex items-center gap-1.5 inline-flex"><i class="ph ph-ticket"></i> Register / RSVP</button>`
               : `<span class="text-xs font-semibold text-emerald-700 flex items-center gap-1 inline-flex"><i class="ph ${myRec.attended_status ? 'ph-check-circle' : 'ph-clock'}"></i> Registered (${myRec.attended_status ? 'Attended' : 'Pending Check-in'})</span>
-                 ${!myRec.attended_status ? `<button onclick="markAttended('${ev._id}')" class="bg-slate-700 hover:bg-slate-800 text-white px-2.5 py-1 rounded text-xs flex items-center gap-1 inline-flex"><i class="ph ph-check"></i> Exec: Mark Attended</button>` : ''}`
+                 ${isExecutive() && !myRec.attended_status ? `<button onclick="markAttended('${ev._id}')" class="bg-slate-700 hover:bg-slate-800 text-white px-2.5 py-1 rounded text-xs flex items-center gap-1 inline-flex"><i class="ph ph-check"></i> Exec: Mark Attended</button>` : ''}`
             }
           </div>
         </div>`;
@@ -354,7 +357,8 @@ document.getElementById("event-form").onsubmit = async (e) => {
     title: document.getElementById("event-title").value,
     date_time: document.getElementById("event-date").value,
     venue: document.getElementById("event-venue").value,
-    capacity: Number(document.getElementById("event-capacity").value)
+    capacity: Number(document.getElementById("event-capacity").value),
+    user_id: currentUser.id
   };
   const res = await fetch(`${API_URL}/events`, {
     method: "POST",
@@ -364,6 +368,9 @@ document.getElementById("event-form").onsubmit = async (e) => {
   if (res.ok) {
     e.target.reset();
     loadEvents();
+  } else {
+    const data = await res.json();
+    alert(data.error);
   }
 };
 
@@ -385,6 +392,144 @@ async function markAttended(id) {
     body: JSON.stringify({ user_id: currentUser.id, attended_status: true, role: "Active Participant" })
   });
   loadEvents();
+}
+
+// ================= Executive: Club Details (add & edit) =================
+let allClubs = [];
+let editingClubId = null;
+
+async function loadClubManage() {
+  const res = await fetch(`${API_URL}/clubs`);
+  allClubs = await res.json();
+  document.getElementById("club-manage-list").innerHTML = allClubs.map(c => `
+    <div class="flex justify-between items-center gap-3 border p-3 rounded">
+      <div class="min-w-0">
+        <p class="font-bold text-sm flex items-center gap-1.5"><i class="ph ph-buildings"></i> ${c.club_name} <span class="text-xs font-semibold text-indigo-600">(${c.category})</span></p>
+        <p class="text-xs text-slate-600 truncate">${c.description}</p>
+      </div>
+      <button onclick="fillClubForm('${c._id}')" class="shrink-0 bg-indigo-500 hover:bg-indigo-600 text-white px-3 py-1 rounded text-xs flex items-center gap-1"><i class="ph ph-pencil-simple"></i> Edit</button>
+    </div>`).join("");
+}
+
+function fillClubForm(id) {
+  const c = allClubs.find(x => x._id === id);
+  if (!c) return;
+  editingClubId = id;
+  document.getElementById("club-name").value = c.club_name;
+  document.getElementById("club-category").value = c.category;
+  document.getElementById("club-desc").value = c.description;
+  document.getElementById("club-submit").innerHTML = '<i class="ph ph-floppy-disk"></i> Save Changes';
+  document.getElementById("club-cancel").classList.remove("hidden");
+  document.getElementById("club-form").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function resetClubForm() {
+  editingClubId = null;
+  document.getElementById("club-form").reset();
+  document.getElementById("club-submit").innerHTML = '<i class="ph ph-plus-circle"></i> Add Club';
+  document.getElementById("club-cancel").classList.add("hidden");
+}
+
+document.getElementById("club-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const body = {
+    user_id: currentUser.id,
+    club_name: document.getElementById("club-name").value,
+    category: document.getElementById("club-category").value,
+    description: document.getElementById("club-desc").value
+  };
+  const res = await fetch(editingClubId ? `${API_URL}/clubs/${editingClubId}` : `${API_URL}/clubs`, {
+    method: editingClubId ? "PATCH" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (res.ok) {
+    resetClubForm();
+    loadClubManage();          // refresh manage list
+    loadClubsAndMemberships(); // refresh clubs grid + form dropdowns
+  } else {
+    alert(data.error);
+  }
+};
+
+// ================= Executive: User Manager =================
+let allUsers = [];
+
+async function loadUsers() {
+  const res = await fetch(`${API_URL}/users?user_id=${currentUser.id}`);
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    alert(data.error || "Failed to load users.");
+    return;
+  }
+  allUsers = await res.json();
+  renderUsers();
+}
+
+function filterUsers() {
+  renderUsers(document.getElementById("user-search").value);
+}
+
+function renderUsers(filter = "") {
+  const f = filter.toLowerCase();
+  const list = allUsers.filter(u =>
+    !f ||
+    u.full_name.toLowerCase().includes(f) ||
+    u.student_id.toLowerCase().includes(f) ||
+    u.email.toLowerCase().includes(f)
+  );
+  document.getElementById("users-list").innerHTML = list.length === 0
+    ? `<p class="text-sm text-slate-500 flex items-center gap-2"><i class="ph ph-student"></i> No users match.</p>`
+    : list.map(u => {
+      const isSelf = u._id === currentUser.id;
+      const exec = u.role === "executive";
+      return `
+        <div class="flex flex-wrap justify-between items-center gap-3 border p-3 rounded">
+          <div class="min-w-0">
+            <p class="font-bold text-sm flex items-center gap-1.5"><i class="ph ph-student"></i> ${u.full_name} ${isSelf ? '<span class="text-xs font-normal text-slate-400">(you)</span>' : ''}</p>
+            <p class="text-xs text-slate-600">${u.student_id} • ${u.email} • ${u.department}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded ${exec ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-600'}">${exec ? 'EXECUTIVE' : 'STUDENT'}</span>
+            ${!isSelf ? `
+              <button onclick="toggleUserRole('${u._id}', '${u.role}')" class="${exec ? 'bg-amber-500 hover:bg-amber-600' : 'bg-emerald-600 hover:bg-emerald-700'} text-white px-3 py-1 rounded text-xs flex items-center gap-1"><i class="ph ${exec ? 'ph-arrow-down' : 'ph-shield-check'}"></i> ${exec ? 'Demote' : 'Promote'}</button>
+              <button onclick="deleteUser('${u._id}')" class="bg-rose-500 hover:bg-rose-600 text-white px-3 py-1 rounded text-xs flex items-center gap-1"><i class="ph ph-trash"></i> Delete</button>` : ''}
+          </div>
+        </div>`;
+    }).join("");
+}
+
+async function toggleUserRole(id, role) {
+  const next = role === "executive" ? "student" : "executive";
+  if (!confirm(`Change this user to ${next}?`)) return;
+  const res = await fetch(`${API_URL}/users/${id}/role`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: currentUser.id, role: next })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    loadUsers();
+  } else {
+    alert(data.error);
+  }
+}
+
+async function deleteUser(id) {
+  if (!confirm("Delete this user? Their memberships and posted notices will be removed too.")) return;
+  const res = await fetch(`${API_URL}/users/${id}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: currentUser.id })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    alert(data.message);
+    loadUsers();
+  } else {
+    alert(data.error);
+  }
 }
 
 function downloadPDF() {
