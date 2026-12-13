@@ -2,9 +2,16 @@ const express = require('express');
 const Club = require('../models/Club');
 const Membership = require('../models/Membership');
 const Notice = require('../models/Notice');
+const User = require('../models/User');
 const requireExecutive = require('../utils/requireExecutive');
 
 const router = express.Router();
+
+// Clean a departments array: trim, drop empties, dedupe, cap at 20
+function sanitizeDepartments(departments) {
+  if (!Array.isArray(departments)) return [];
+  return [...new Set(departments.map(d => String(d).trim()).filter(Boolean))].slice(0, 20);
+}
 
 // Get all 5 clubs
 router.get('/', async (req, res) => {
@@ -15,9 +22,9 @@ router.get('/', async (req, res) => {
 // Create a club — executive only
 router.post('/', async (req, res) => {
   try {
-    const { user_id, club_name, category, description } = req.body;
+    const { user_id, club_name, category, description, departments } = req.body;
     if (!(await requireExecutive(user_id, res))) return;
-    const club = await Club.create({ club_name, category, description });
+    const club = await Club.create({ club_name, category, description, departments: sanitizeDepartments(departments) });
     res.status(201).json(club);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -27,12 +34,13 @@ router.post('/', async (req, res) => {
 // Update club details — executive only
 router.patch('/:id', async (req, res) => {
   try {
-    const { user_id, club_name, category, description } = req.body;
+    const { user_id, club_name, category, description, departments } = req.body;
     if (!(await requireExecutive(user_id, res))) return;
     const update = {};
     if (club_name !== undefined) update.club_name = club_name;
     if (category !== undefined) update.category = category;
     if (description !== undefined) update.description = description;
+    if (departments !== undefined) update.departments = sanitizeDepartments(departments);
     const updated = await Club.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
     if (!updated) return res.status(404).json({ error: 'Club not found.' });
     res.json(updated);
@@ -41,12 +49,24 @@ router.patch('/:id', async (req, res) => {
   }
 });
 
-// Apply to a club (FR-OP-04)
+// Apply to a club (FR-OP-04) — students can only join clubs open to their department
 router.post('/apply', async (req, res) => {
   try {
     const { user_id, club_id } = req.body;
     const existing = await Membership.findOne({ user_id, club_id });
     if (existing) return res.status(400).json({ error: `Application already ${existing.status}` });
+
+    const [club, user] = await Promise.all([Club.findById(club_id), User.findById(user_id)]);
+    if (!club) return res.status(404).json({ error: 'Club not found.' });
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+
+    // Department restriction: empty departments = open to everyone
+    if (club.departments && club.departments.length > 0) {
+      const allowed = club.departments.map(d => String(d).toUpperCase());
+      if (!allowed.includes(String(user.department || '').toUpperCase())) {
+        return res.status(403).json({ error: `This club is only open to: ${club.departments.join(', ')}.` });
+      }
+    }
 
     const membership = await Membership.create({ user_id, club_id });
     res.status(201).json({ message: 'Application submitted (PENDING).', membership });

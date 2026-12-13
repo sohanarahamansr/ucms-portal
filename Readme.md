@@ -44,7 +44,9 @@ clubproject/
 │   ├── models/              # Club, Event, Membership, Notice, User
 │   └── routes/              # authRoutes, clubRoutes, eventRoutes
 ├── frontend/
-│   ├── index.html, app.js   # UI + logic (duplicated below — keep identical)
+│   ├── index.html            # Auth page (login/register)
+│   ├── clubs|notices|events|club-details|approvals|users.html  # dashboard pages
+│   ├── app.js               # Shared logic for all pages (duplicated below — keep identical)
 │   ├── www/                 # Capacitor webDir — what ships to Android
 │   ├── vendor/              # Local Tailwind + Phosphor fonts (no CDN)
 │   └── android/             # Checked-in Capacitor Android project

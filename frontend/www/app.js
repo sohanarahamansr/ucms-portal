@@ -1,12 +1,122 @@
 const API_URL = "http://192.168.0.44:5000/api";
 let currentUser = JSON.parse(localStorage.getItem("ucms_user")) || null;
 
-// Initialize UI
-window.onload = () => {
-  if (currentUser) showDashboard();
+// Current page — set via <body data-page="..."> in each HTML file
+const PAGE = document.body.dataset.page || "auth";
+const EXEC_PAGES = ["club-details", "approvals", "users"];
+
+function isExecutive() {
+  return currentUser && currentUser.role === "executive";
+}
+
+// ================= Toast system (replaces all alert()) =================
+const TOAST_ICONS = {
+  success: "ph-check-circle",
+  error: "ph-x-circle",
+  info: "ph-info",
+  warning: "ph-warning-circle"
+};
+const TOAST_STYLES = {
+  success: "border-emerald-500 bg-emerald-50 text-emerald-800",
+  error: "border-rose-500 bg-rose-50 text-rose-800",
+  info: "border-indigo-500 bg-indigo-50 text-indigo-800",
+  warning: "border-amber-500 bg-amber-50 text-amber-800"
 };
 
-// Show/hide password toggle (eye icon on/off next to password inputs)
+function showToast(message, type = "info") {
+  let box = document.getElementById("toast-box");
+  if (!box) {
+    const style = document.createElement("style");
+    style.textContent = `
+      @keyframes ucms-toast-shrink { from { width: 100%; } to { width: 0%; } }
+      .ucms-toast { animation: ucms-toast-in .25s ease-out; }
+      @keyframes ucms-toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+    `;
+    document.head.appendChild(style);
+    box = document.createElement("div");
+    box.id = "toast-box";
+    box.className = "fixed top-4 left-1/2 -translate-x-1/2 md:left-auto md:right-4 md:translate-x-0 z-[60] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm";
+    document.body.appendChild(box);
+  }
+  const toast = document.createElement("div");
+  toast.className = `ucms-toast relative overflow-hidden flex items-start gap-2 border-l-4 p-3 pr-8 rounded-lg shadow-lg cursor-pointer ${TOAST_STYLES[type] || TOAST_STYLES.info}`;
+  toast.innerHTML = `
+    <i class="ph ${TOAST_ICONS[type] || TOAST_ICONS.info} text-xl shrink-0 mt-0.5"></i>
+    <span class="text-sm font-medium flex-1">${message}</span>
+    <span class="absolute top-2 right-2 opacity-60 hover:opacity-100"><i class="ph ph-x"></i></span>
+    <span class="absolute bottom-0 left-0 h-1 bg-current opacity-25" style="animation: ucms-toast-shrink 4s linear forwards;"></span>`;
+  const dismiss = () => {
+    toast.style.transition = "opacity .3s";
+    toast.style.opacity = "0";
+    setTimeout(() => toast.remove(), 300);
+  };
+  toast.onclick = dismiss;
+  box.appendChild(toast);
+  setTimeout(dismiss, 4000);
+}
+
+// ================= Custom confirm (replaces all confirm()) =================
+function showConfirm(message, title = "Are you sure?") {
+  return new Promise(resolve => {
+    const overlay = document.createElement("div");
+    overlay.className = "fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4";
+    overlay.innerHTML = `
+      <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 space-y-4">
+        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+          <i class="ph ph-warning-circle text-amber-500 text-xl"></i> ${title}
+        </h3>
+        <p class="text-sm text-slate-600">${message}</p>
+        <div class="flex justify-end gap-2">
+          <button data-act="no" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded text-sm font-semibold">Cancel</button>
+          <button data-act="yes" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded text-sm font-semibold">Confirm</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    const close = val => { overlay.remove(); resolve(val); };
+    overlay.querySelector('[data-act="no"]').onclick = () => close(false);
+    overlay.querySelector('[data-act="yes"]').onclick = () => close(true);
+    overlay.onclick = e => { if (e.target === overlay) close(false); };
+  });
+}
+
+// ================= Auth guard (multipage redirects) =================
+if (PAGE !== "auth" && !currentUser) {
+  location.replace("index.html");
+} else if (PAGE === "auth" && currentUser) {
+  location.replace("clubs.html");
+} else if (PAGE !== "auth" && EXEC_PAGES.includes(PAGE) && !isExecutive()) {
+  location.replace("clubs.html");
+}
+
+// ================= Shell (navbar/sidebar on every logged-in page) =================
+if (currentUser && PAGE !== "auth") {
+  const nameEl = document.getElementById("nav-user-name");
+  if (nameEl) nameEl.innerText = `${currentUser.full_name} (${currentUser.student_id})`;
+  // Executive-only elements: sidebar group + post forms
+  document.querySelectorAll("[data-exec-only]").forEach(el =>
+    el.classList.toggle("hidden", !isExecutive())
+  );
+}
+
+// Hamburger toggles the sidebar (mobile only)
+function toggleNav() {
+  const sidebar = document.getElementById("sidebar");
+  if (!sidebar) return;
+  const hidden = sidebar.classList.toggle("hidden");
+  const icon = document.querySelector("#nav-toggle i");
+  if (icon) icon.className = hidden ? "ph ph-list text-2xl" : "ph ph-x text-2xl";
+}
+
+function logout() {
+  localStorage.removeItem("ucms_user");
+  location.href = "index.html";
+}
+
+function downloadPDF() {
+  window.open(`${API_URL}/events/portfolio/${currentUser.id}`, "_blank");
+}
+
+// ================= Auth (index.html) =================
 function togglePassword(inputId, btn) {
   const input = document.getElementById(inputId);
   const showing = input.type === "text";
@@ -17,60 +127,6 @@ function togglePassword(inputId, btn) {
   btn.setAttribute("aria-label", btn.title);
 }
 
-// Navbar menu (hamburger on mobile): guest -> auth links, logged in -> sidebar
-function toggleNav() {
-  const icon = document.querySelector("#nav-toggle i");
-  if (currentUser) {
-    document.getElementById("nav-menu").classList.add("hidden");
-    const hidden = document.getElementById("sidebar").classList.toggle("hidden");
-    icon.className = hidden ? "ph ph-list text-2xl" : "ph ph-x text-2xl";
-  } else {
-    const hidden = document.getElementById("nav-menu").classList.toggle("hidden");
-    icon.className = hidden ? "ph ph-list text-2xl" : "ph ph-x text-2xl";
-  }
-}
-
-function closeNav() {
-  const menu = document.getElementById("nav-menu");
-  if (!menu.classList.contains("hidden")) toggleNav();
-}
-
-// Sidebar navigation: show one dashboard panel at a time
-const SECTION_IDS = {
-  clubs: "clubs-section",
-  notices: "notices-section",
-  events: "events-section",
-  exec: "exec-panel",
-  clubman: "club-manage-section",
-  users: "users-section"
-};
-
-function showSection(name) {
-  for (const [key, id] of Object.entries(SECTION_IDS)) {
-    document.getElementById(id).classList.toggle("hidden", key !== name);
-    const btn = document.getElementById("side-" + key);
-    if (btn) btn.classList.toggle("side-active", key === name);
-  }
-  // Close the sidebar after picking (mobile only — desktop keeps md:block)
-  document.getElementById("sidebar").classList.add("hidden");
-  const icon = document.querySelector("#nav-toggle i");
-  if (icon) icon.className = "ph ph-list text-2xl";
-}
-
-// Navbar guest links switch the auth view and scroll to it
-function navShowLogin() {
-  showLogin();
-  closeNav();
-  document.getElementById("auth-section").scrollIntoView({ behavior: "smooth" });
-}
-
-function navShowRegister() {
-  showRegister();
-  closeNav();
-  document.getElementById("auth-section").scrollIntoView({ behavior: "smooth" });
-}
-
-// Switch between Login and Register views (shown one at a time)
 function showRegister() {
   document.getElementById("login-card").classList.add("hidden");
   document.getElementById("register-card").classList.remove("hidden");
@@ -81,12 +137,18 @@ function showLogin() {
   document.getElementById("login-card").classList.remove("hidden");
 }
 
-function isExecutive() {
-  return currentUser && currentUser.role === "executive";
+function navShowLogin() {
+  showLogin();
+  document.getElementById("auth-section").scrollIntoView({ behavior: "smooth" });
 }
 
-// Register
-document.getElementById("register-form").onsubmit = async (e) => {
+function navShowRegister() {
+  showRegister();
+  document.getElementById("auth-section").scrollIntoView({ behavior: "smooth" });
+}
+
+const registerForm = document.getElementById("register-form");
+if (registerForm) registerForm.onsubmit = async (e) => {
   e.preventDefault();
   const body = {
     student_id: document.getElementById("reg-id").value,
@@ -101,15 +163,15 @@ document.getElementById("register-form").onsubmit = async (e) => {
     body: JSON.stringify(body)
   });
   const data = await res.json();
-  alert(data.message || data.error);
+  showToast(data.message || data.error, res.ok ? "success" : "error");
   if (res.ok) {
     e.target.reset();
     showLogin(); // back to login view after successful registration
   }
 };
 
-// Login
-document.getElementById("login-form").onsubmit = async (e) => {
+const loginForm = document.getElementById("login-form");
+if (loginForm) loginForm.onsubmit = async (e) => {
   e.preventDefault();
   const body = {
     email: document.getElementById("login-email").value,
@@ -124,84 +186,50 @@ document.getElementById("login-form").onsubmit = async (e) => {
   if (res.ok) {
     currentUser = data.user;
     localStorage.setItem("ucms_user", JSON.stringify(currentUser));
-    showDashboard();
+    showToast(`Welcome back, ${data.user.full_name}!`, "success");
+    setTimeout(() => (location.href = "clubs.html"), 400);
   } else {
-    alert(data.error);
+    showToast(data.error, "error");
   }
 };
 
-function logout() {
-  localStorage.removeItem("ucms_user");
-  location.reload();
-}
-
-async function showDashboard() {
-  document.getElementById("auth-section").classList.add("hidden");
-  document.getElementById("dashboard-section").classList.remove("hidden");
-  document.getElementById("guest-nav").classList.add("hidden");
-  document.getElementById("user-nav").classList.remove("hidden");
-  document.getElementById("nav-menu").classList.add("hidden");
-  document.getElementById("nav-user-name").innerText = `${currentUser.full_name} (${currentUser.student_id})`;
-
-  // Executive-only: sidebar group (Club Details / Approval / User Manager) + forms
-  document.getElementById("exec-nav-group").classList.toggle("hidden", !isExecutive());
-  document.getElementById("notice-post-panel").classList.toggle("hidden", !isExecutive());
-  document.getElementById("event-post-panel").classList.toggle("hidden", !isExecutive());
-
-  showSection("clubs");
-
-  const loads = [loadClubsAndMemberships(), loadNotices(), loadEvents()];
-  if (isExecutive()) loads.push(loadClubManage(), loadUsers());
-  await Promise.all(loads);
-}
-
-async function loadClubsAndMemberships() {
-  const requests = [
+// ================= Clubs page =================
+async function loadClubs() {
+  const [clubsRes, myMemRes] = await Promise.all([
     fetch(`${API_URL}/clubs`),
     fetch(`${API_URL}/clubs/memberships?user_id=${currentUser.id}`)
-  ];
-  // The full membership list (for approval review) is only fetched by executives
-  if (isExecutive()) requests.push(fetch(`${API_URL}/clubs/memberships`));
-
-  const [clubsRes, myMemRes, allMemRes] = await Promise.all(requests);
+  ]);
   const clubs = await clubsRes.json();
   const myMems = await myMemRes.json();
-  const allMems = allMemRes ? await allMemRes.json() : [];
+  const myDept = String(currentUser.department || "").toUpperCase();
 
-  // Populate club dropdowns for Executive forms
-  const options = clubs.map(c => `<option value="${c._id}">${c.club_name}</option>`).join("");
-  document.getElementById("notice-club").innerHTML = options;
-  document.getElementById("event-club").innerHTML = options;
-
-  // Render Clubs Grid
   document.getElementById("clubs-grid").innerHTML = clubs.map(c => {
     const mem = myMems.find(m => m.club_id._id === c._id);
-    const btn = mem
-      ? `<span class="inline-block mt-2 px-3 py-1 text-xs font-bold rounded bg-amber-100 text-amber-800"><i class="ph ph-clock"></i> Status: ${mem.status}</span>`
-      : `<button onclick="applyClub('${c._id}')" class="mt-3 bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded text-sm flex items-center gap-1.5"><i class="ph ph-plus-circle"></i> Apply to Join</button>`;
+    const depts = c.departments || [];
+    const open = depts.length === 0;
+    const allowed = open || depts.some(d => String(d).toUpperCase() === myDept);
+
+    let btn;
+    if (mem) {
+      btn = `<span class="inline-block mt-3 px-3 py-1 text-xs font-bold rounded bg-amber-100 text-amber-800"><i class="ph ph-clock"></i> Status: ${mem.status}</span>`;
+    } else if (allowed) {
+      btn = `<button onclick="applyClub('${c._id}')" class="mt-3 bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded text-sm flex items-center gap-1.5"><i class="ph ph-plus-circle"></i> Apply to Join</button>`;
+    } else {
+      btn = `<span class="inline-block mt-3 px-3 py-1 text-xs font-bold rounded bg-amber-100 text-amber-800"><i class="ph ph-lock-key"></i> ${depts.join(", ")} students only</span>`;
+    }
+    const deptTag = open
+      ? `<span class="text-xs font-semibold text-emerald-700 flex items-center gap-1"><i class="ph ph-globe"></i> Open to all departments</span>`
+      : `<span class="text-xs font-semibold text-amber-700 flex items-center gap-1"><i class="ph ph-users-three"></i> ${depts.join(", ")}</span>`;
+
     return `
       <div class="border p-4 rounded-lg bg-slate-50">
         <span class="text-xs font-semibold text-indigo-600 flex items-center gap-1"><i class="ph ph-tag"></i> ${c.category}</span>
         <h3 class="font-bold text-base">${c.club_name}</h3>
         <p class="text-xs text-slate-600 mt-1">${c.description}</p>
+        <div class="mt-2">${deptTag}</div>
         ${btn}
       </div>`;
   }).join("");
-
-  // Render Pending Applications for Executive Review (executives only)
-  if (isExecutive()) {
-    const pending = allMems.filter(m => m.status === "PENDING");
-    document.getElementById("pending-apps").innerHTML = pending.length === 0
-      ? `<p class="text-sm text-slate-500 flex items-center gap-2"><i class="ph ph-check-circle"></i> No pending applications.</p>`
-      : pending.map(m => `
-        <div class="flex justify-between items-center border p-3 rounded">
-          <span class="text-sm flex items-center gap-2"><i class="ph ph-student"></i> <strong>${m.user_id.full_name}</strong> (${m.user_id.student_id}) applied to <strong>${m.club_id.club_name}</strong></span>
-          <div class="space-x-2">
-            <button onclick="decideApp('${m._id}', 'APPROVED')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded text-xs flex items-center gap-1 inline-flex"><i class="ph ph-check-circle"></i> Approve</button>
-            <button onclick="decideApp('${m._id}', 'REJECTED')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded text-xs flex items-center gap-1 inline-flex"><i class="ph ph-x-circle"></i> Reject</button>
-          </div>
-        </div>`).join("");
-  }
 }
 
 async function applyClub(club_id) {
@@ -211,18 +239,16 @@ async function applyClub(club_id) {
     body: JSON.stringify({ user_id: currentUser.id, club_id })
   });
   const data = await res.json();
-  alert(data.message || data.error);
-  loadClubsAndMemberships();
+  showToast(data.message || data.error, res.ok ? "success" : "error");
+  loadClubs();
 }
 
-async function decideApp(id, status) {
-  await fetch(`${API_URL}/clubs/memberships/${id}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status })
-  });
-  loadClubsAndMemberships();
-  loadNotices();
+// ================= Notices page =================
+async function populateClubDropdown(selectId) {
+  const res = await fetch(`${API_URL}/clubs`);
+  const clubs = await res.json();
+  const el = document.getElementById(selectId);
+  if (el) el.innerHTML = clubs.map(c => `<option value="${c._id}">${c.club_name}</option>`).join("");
 }
 
 async function loadNotices() {
@@ -284,14 +310,15 @@ async function saveNotice(e, id) {
   });
   const data = await res.json();
   if (res.ok) {
+    showToast("Notice updated.", "success");
     loadNotices();
   } else {
-    alert(data.error);
+    showToast(data.error, "error");
   }
 }
 
 async function deleteNotice(id) {
-  if (!confirm("Delete this notice? This cannot be undone.")) return;
+  if (!(await showConfirm("Delete this notice? This cannot be undone.", "Delete notice?"))) return;
   const res = await fetch(`${API_URL}/clubs/notices/${id}`, {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
@@ -299,13 +326,15 @@ async function deleteNotice(id) {
   });
   const data = await res.json();
   if (res.ok) {
+    showToast("Notice deleted.", "success");
     loadNotices();
   } else {
-    alert(data.error);
+    showToast(data.error, "error");
   }
 }
 
-document.getElementById("notice-form").onsubmit = async (e) => {
+const noticeForm = document.getElementById("notice-form");
+if (noticeForm) noticeForm.onsubmit = async (e) => {
   e.preventDefault();
   const body = {
     club_id: document.getElementById("notice-club").value,
@@ -319,12 +348,17 @@ document.getElementById("notice-form").onsubmit = async (e) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body)
   });
+  const data = await res.json();
   if (res.ok) {
     e.target.reset();
+    showToast("Notice published.", "success");
     loadNotices();
+  } else {
+    showToast(data.error, "error");
   }
 };
 
+// ================= Events page =================
 async function loadEvents() {
   const res = await fetch(`${API_URL}/events`);
   const events = await res.json();
@@ -350,7 +384,8 @@ async function loadEvents() {
     }).join("");
 }
 
-document.getElementById("event-form").onsubmit = async (e) => {
+const eventForm = document.getElementById("event-form");
+if (eventForm) eventForm.onsubmit = async (e) => {
   e.preventDefault();
   const body = {
     club_id: document.getElementById("event-club").value,
@@ -365,12 +400,13 @@ document.getElementById("event-form").onsubmit = async (e) => {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body)
   });
+  const data = await res.json();
   if (res.ok) {
     e.target.reset();
+    showToast("Event created.", "success");
     loadEvents();
   } else {
-    const data = await res.json();
-    alert(data.error);
+    showToast(data.error, "error");
   }
 };
 
@@ -381,16 +417,18 @@ async function rsvpEvent(id) {
     body: JSON.stringify({ user_id: currentUser.id })
   });
   const data = await res.json();
-  alert(data.message || data.error);
+  showToast(data.message || data.error, res.ok ? "success" : "error");
   loadEvents();
 }
 
 async function markAttended(id) {
-  await fetch(`${API_URL}/events/${id}/attendance`, {
+  const res = await fetch(`${API_URL}/events/${id}/attendance`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ user_id: currentUser.id, attended_status: true, role: "Active Participant" })
   });
+  const data = await res.json();
+  showToast(res.ok ? "Attendance marked." : data.error, res.ok ? "success" : "error");
   loadEvents();
 }
 
@@ -401,14 +439,18 @@ let editingClubId = null;
 async function loadClubManage() {
   const res = await fetch(`${API_URL}/clubs`);
   allClubs = await res.json();
-  document.getElementById("club-manage-list").innerHTML = allClubs.map(c => `
+  document.getElementById("club-manage-list").innerHTML = allClubs.map(c => {
+    const depts = (c.departments || []).join(", ") || "All departments";
+    return `
     <div class="flex justify-between items-center gap-3 border p-3 rounded">
       <div class="min-w-0">
         <p class="font-bold text-sm flex items-center gap-1.5"><i class="ph ph-buildings"></i> ${c.club_name} <span class="text-xs font-semibold text-indigo-600">(${c.category})</span></p>
         <p class="text-xs text-slate-600 truncate">${c.description}</p>
+        <p class="text-xs font-semibold text-amber-700 flex items-center gap-1"><i class="ph ph-users-three"></i> ${depts}</p>
       </div>
       <button onclick="fillClubForm('${c._id}')" class="shrink-0 bg-indigo-500 hover:bg-indigo-600 text-white px-3 py-1 rounded text-xs flex items-center gap-1"><i class="ph ph-pencil-simple"></i> Edit</button>
-    </div>`).join("");
+    </div>`;
+  }).join("");
 }
 
 function fillClubForm(id) {
@@ -418,6 +460,7 @@ function fillClubForm(id) {
   document.getElementById("club-name").value = c.club_name;
   document.getElementById("club-category").value = c.category;
   document.getElementById("club-desc").value = c.description;
+  document.getElementById("club-depts").value = (c.departments || []).join(", ");
   document.getElementById("club-submit").innerHTML = '<i class="ph ph-floppy-disk"></i> Save Changes';
   document.getElementById("club-cancel").classList.remove("hidden");
   document.getElementById("club-form").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -430,13 +473,16 @@ function resetClubForm() {
   document.getElementById("club-cancel").classList.add("hidden");
 }
 
-document.getElementById("club-form").onsubmit = async (e) => {
+const clubForm = document.getElementById("club-form");
+if (clubForm) clubForm.onsubmit = async (e) => {
   e.preventDefault();
   const body = {
     user_id: currentUser.id,
     club_name: document.getElementById("club-name").value,
     category: document.getElementById("club-category").value,
-    description: document.getElementById("club-desc").value
+    description: document.getElementById("club-desc").value,
+    departments: document.getElementById("club-depts").value
+      .split(",").map(s => s.trim()).filter(Boolean)
   };
   const res = await fetch(editingClubId ? `${API_URL}/clubs/${editingClubId}` : `${API_URL}/clubs`, {
     method: editingClubId ? "PATCH" : "POST",
@@ -445,13 +491,41 @@ document.getElementById("club-form").onsubmit = async (e) => {
   });
   const data = await res.json();
   if (res.ok) {
+    showToast(editingClubId ? "Club updated." : "Club created.", "success");
     resetClubForm();
-    loadClubManage();          // refresh manage list
-    loadClubsAndMemberships(); // refresh clubs grid + form dropdowns
+    loadClubManage();
   } else {
-    alert(data.error);
+    showToast(data.error, "error");
   }
 };
+
+// ================= Executive: Membership Approvals =================
+async function loadPendingApps() {
+  const res = await fetch(`${API_URL}/clubs/memberships`);
+  const mems = await res.json();
+  const pending = mems.filter(m => m.status === "PENDING");
+  document.getElementById("pending-apps").innerHTML = pending.length === 0
+    ? `<p class="text-sm text-slate-500 flex items-center gap-2"><i class="ph ph-check-circle"></i> No pending applications.</p>`
+    : pending.map(m => `
+      <div class="flex justify-between items-center border p-3 rounded gap-3">
+        <span class="text-sm flex items-center gap-2"><i class="ph ph-student"></i> <strong>${m.user_id.full_name}</strong> (${m.user_id.student_id}) applied to <strong>${m.club_id.club_name}</strong></span>
+        <div class="space-x-2">
+          <button onclick="decideApp('${m._id}', 'APPROVED')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded text-xs flex items-center gap-1 inline-flex"><i class="ph ph-check-circle"></i> Approve</button>
+          <button onclick="decideApp('${m._id}', 'REJECTED')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded text-xs flex items-center gap-1 inline-flex"><i class="ph ph-x-circle"></i> Reject</button>
+        </div>
+      </div>`).join("");
+}
+
+async function decideApp(id, status) {
+  const res = await fetch(`${API_URL}/clubs/memberships/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status })
+  });
+  const data = await res.json().catch(() => ({}));
+  showToast(res.ok ? `Application ${status.toLowerCase()}.` : (data.error || "Update failed."), res.ok ? "success" : "error");
+  loadPendingApps();
+}
 
 // ================= Executive: User Manager =================
 let allUsers = [];
@@ -460,7 +534,7 @@ async function loadUsers() {
   const res = await fetch(`${API_URL}/users?user_id=${currentUser.id}`);
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    alert(data.error || "Failed to load users.");
+    showToast(data.error || "Failed to load users.", "error");
     return;
   }
   allUsers = await res.json();
@@ -502,7 +576,7 @@ function renderUsers(filter = "") {
 
 async function toggleUserRole(id, role) {
   const next = role === "executive" ? "student" : "executive";
-  if (!confirm(`Change this user to ${next}?`)) return;
+  if (!(await showConfirm(`Change this user to ${next}?`, "Change role?"))) return;
   const res = await fetch(`${API_URL}/users/${id}/role`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
@@ -510,14 +584,15 @@ async function toggleUserRole(id, role) {
   });
   const data = await res.json();
   if (res.ok) {
+    showToast(`User is now ${next}.`, "success");
     loadUsers();
   } else {
-    alert(data.error);
+    showToast(data.error, "error");
   }
 }
 
 async function deleteUser(id) {
-  if (!confirm("Delete this user? Their memberships and posted notices will be removed too.")) return;
+  if (!(await showConfirm("Delete this user? Their memberships and posted notices will be removed too.", "Delete user?"))) return;
   const res = await fetch(`${API_URL}/users/${id}`, {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
@@ -525,13 +600,19 @@ async function deleteUser(id) {
   });
   const data = await res.json();
   if (res.ok) {
-    alert(data.message);
+    showToast(data.message, "success");
     loadUsers();
   } else {
-    alert(data.error);
+    showToast(data.error, "error");
   }
 }
 
-function downloadPDF() {
-  window.open(`${API_URL}/events/portfolio/${currentUser.id}`, "_blank");
+// ================= Page init =================
+if (currentUser && PAGE !== "auth") {
+  if (PAGE === "clubs") loadClubs();
+  if (PAGE === "notices") { populateClubDropdown("notice-club"); loadNotices(); }
+  if (PAGE === "events") { populateClubDropdown("event-club"); loadEvents(); }
+  if (PAGE === "club-details") loadClubManage();
+  if (PAGE === "approvals") loadPendingApps();
+  if (PAGE === "users") loadUsers();
 }
