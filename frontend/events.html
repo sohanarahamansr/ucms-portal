@@ -6,10 +6,45 @@
   <title>UCMS - Events</title>
   <script src="vendor/tailwind.js"></script>
   <link rel="stylesheet" href="vendor/phosphor/style.css" />
+  <link rel="stylesheet" href="vendor/flatpickr/flatpickr.min.css" />
   <style>
     .side-link { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 600; color: #334155; text-align: left; text-decoration: none; }
     .side-link:hover { background: #eef2ff; color: #4338ca; }
     .side-link.side-active, .side-link.side-active:hover { background: #4f46e5; color: #fff; }
+
+    /* flatpickr date & time picker — themed to match the UCMS indigo UI */
+    .flatpickr-calendar {
+      border-radius: 0.75rem !important;
+      border: 1px solid #c7d2fe !important;
+      box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.25) !important;
+      font-family: inherit !important;
+    }
+    .flatpickr-months .flatpickr-month {
+      background: #4f46e5; color: #fff;
+      border-radius: 0.7rem 0.7rem 0 0;
+    }
+    .flatpickr-current-month input.cur-year,
+    .flatpickr-current-month .flatpickr-monthDropdown-months {
+      color: #fff !important; background: transparent !important;
+    }
+    .flatpickr-current-month .flatpickr-monthDropdown-months option { color: #000; }
+    .flatpickr-nav-prev, .flatpickr-nav-next { color: #fff !important; }
+    .flatpickr-nav-prev svg, .flatpickr-nav-next svg { fill: #fff !important; }
+    .flatpickr-weekdays { background: #eef2ff; }
+    .flatpickr-weekday { color: #6366f1 !important; font-weight: 700; }
+    .flatpickr-day { border-radius: 0.5rem !important; font-weight: 600; color: #334155; }
+    .flatpickr-day:hover { background: #e0e7ff !important; border-color: #e0e7ff !important; color: #4338ca !important; }
+    .flatpickr-day.selected, .flatpickr-day.selected:hover,
+    .flatpickr-day.selected.startRange, .flatpickr-day.selected.endRange {
+      background: #4f46e5 !important; border-color: #4f46e5 !important; color: #fff !important;
+    }
+    .flatpickr-day.today { border-color: #6366f1 !important; }
+    .flatpickr-day.today.selected { border-color: #4f46e5 !important; }
+    .flatpickr-time { border-top: 1px solid #e2e8f0 !important; }
+    .flatpickr-time input, .flatpickr-time .flatpickr-am-pm { color: #334155 !important; }
+    .flatpickr-time .numInputWrapper span { border-color: #cbd5e1 !important; }
+    .flatpickr-calendar.arrowTop::before { border-bottom-color: #c7d2fe !important; }
+    .flatpickr-calendar.arrowBottom::before { border-top-color: #c7d2fe !important; }
   </style>
 </head>
 <body data-page="events" class="bg-slate-100 text-slate-800 font-sans">
@@ -68,7 +103,10 @@
             <form id="event-form" class="mt-3 grid md:grid-cols-2 gap-3">
               <select id="event-club" class="border p-2 rounded" required></select>
               <input type="text" id="event-title" placeholder="Event Title" required class="border p-2 rounded" />
-              <input type="datetime-local" id="event-date" required class="border p-2 rounded" />
+              <div class="relative">
+                <input type="text" id="event-date" placeholder="Pick date & time…" required class="w-full border p-2 pr-10 rounded bg-white cursor-pointer" />
+                <i class="ph ph-calendar-check absolute right-3 top-1/2 -translate-y-1/2 text-indigo-500 pointer-events-none"></i>
+              </div>
               <input type="text" id="event-venue" placeholder="Venue (e.g. Auditorium)" required class="border p-2 rounded" />
               <input type="number" id="event-capacity" placeholder="Capacity (1-500)" required class="border p-2 rounded" />
               <button type="submit" class="bg-indigo-600 text-white py-2 rounded font-semibold flex items-center justify-center gap-2">
@@ -82,6 +120,7 @@
     </div>
   </main>
 
+  <script src="vendor/flatpickr/flatpickr.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@ UCHMS — university club management portal. Two independent apps, no monorepo t
 ## Layout
 
 - `backend/` — Express 5 + Mongoose API (CommonJS). Entry: `backend/server.js`. Routes in `backend/routes/` mounted at `/api/auth`, `/api/clubs`, `/api/events`, `/api/users`; schemas in `backend/models/` (Club, Event, Membership, Notice, User). Shared executive-role guard in `backend/utils/requireExecutive.js` (no auth middleware — write endpoints take `user_id` in body/query and verify `role === 'executive'` server-side).
-- `frontend/` — Capacitor 9 Android app, plain JS + Tailwind (vendored in `frontend/vendor/`, no CDN/build step). **Multipage**: 7 HTML files (`index.html` = auth; `clubs|notices|events|club-details|approvals|users.html` = dashboard pages) sharing `app.js`. Each page sets `<body data-page="...">` — `app.js` uses it for auth/exec redirects and to decide which loader to run; sidebar/navbar markup is duplicated per page (active link hardcoded with `side-active`).
+- `frontend/` — Capacitor 9 Android app, plain JS + Tailwind (vendored in `frontend/vendor/` — Tailwind, Phosphor icons, flatpickr date/time picker; no CDN/build step). **Multipage**: 7 HTML files (`index.html` = auth; `clubs|notices|events|club-details|approvals|users.html` = dashboard pages) sharing `app.js`. Each page sets `<body data-page="...">` — `app.js` uses it for auth/exec redirects and to decide which loader to run; sidebar/navbar markup is duplicated per page (active link hardcoded with `side-active`).
 
 ## Running
 

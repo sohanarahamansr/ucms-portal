@@ -390,7 +390,7 @@ if (eventForm) eventForm.onsubmit = async (e) => {
   const body = {
     club_id: document.getElementById("event-club").value,
     title: document.getElementById("event-title").value,
-    date_time: document.getElementById("event-date").value,
+    date_time: document.getElementById("event-date").value.replace(" ", "T"),
     venue: document.getElementById("event-venue").value,
     capacity: Number(document.getElementById("event-capacity").value),
     user_id: currentUser.id
@@ -611,7 +611,21 @@ async function deleteUser(id) {
 if (currentUser && PAGE !== "auth") {
   if (PAGE === "clubs") loadClubs();
   if (PAGE === "notices") { populateClubDropdown("notice-club"); loadNotices(); }
-  if (PAGE === "events") { populateClubDropdown("event-club"); loadEvents(); }
+  if (PAGE === "events") {
+    populateClubDropdown("event-club");
+    loadEvents();
+    // Custom themed date & time picker (flatpickr, vendored locally)
+    if (window.flatpickr) {
+      flatpickr("#event-date", {
+        enableTime: true,
+        dateFormat: "Y-m-d H:i",
+        minDate: "today",
+        time_24hr: true,
+        minuteIncrement: 5,
+        disableMobile: true // show the custom picker everywhere, incl. Android WebView
+      });
+    }
+  }
   if (PAGE === "club-details") loadClubManage();
   if (PAGE === "approvals") loadPendingApps();
   if (PAGE === "users") loadUsers();
