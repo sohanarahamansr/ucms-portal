@@ -1,0 +1,8 @@
+{
+  "appId": "com.university.ucms",
+  "appName": "UCMS",
+  "webDir": "www",
+  "server": {
+    "cleartext": true
+  }
+}

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UCMS - University Clubs Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
+
+  <!-- Top Navbar -->
+  <nav class="bg-indigo-700 text-white px-6 py-4 flex justify-between items-center shadow">
+    <h1 class="text-xl font-bold">UCMS Portal</h1>
+    <div id="user-nav" class="hidden flex items-center gap-4">
+      <span id="nav-user-name" class="text-sm font-medium"></span>
+      <button onclick="downloadPDF()" class="bg-emerald-500 hover:bg-emerald-600 px-3 py-1.5 rounded text-sm font-semibold">Download PDF Portfolio</button>
+      <button onclick="logout()" class="bg-rose-500 hover:bg-rose-600 px-3 py-1.5 rounded text-sm">Logout</button>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto p-6 space-y-8">
+
+    <!-- AUTH SECTION (Visible when logged out) -->
+    <section id="auth-section" class="grid md:grid-cols-2 gap-6">
+      <!-- Login Form -->
+      <div class="bg-white p-6 rounded-xl shadow">
+        <h2 class="text-lg font-bold mb-4 text-indigo-700">Student / Executive Login</h2>
+        <form id="login-form" class="space-y-3">
+          <input type="email" id="login-email" placeholder="University Email" required class="w-full border p-2.5 rounded" />
+          <input type="password" id="login-password" placeholder="Password" required class="w-full border p-2.5 rounded" />
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded font-semibold">Login</button>
+        </form>
+      </div>
+
+      <!-- Register Form -->
+      <div class="bg-white p-6 rounded-xl shadow">
+        <h2 class="text-lg font-bold mb-4 text-indigo-700">New Student Registration</h2>
+        <form id="register-form" class="space-y-3">
+          <input type="text" id="reg-id" placeholder="Student ID (8-12 chars, e.g. 22101045)" required class="w-full border p-2.5 rounded" />
+          <input type="text" id="reg-name" placeholder="Full Name" required class="w-full border p-2.5 rounded" />
+          <input type="email" id="reg-email" placeholder="Email Address" required class="w-full border p-2.5 rounded" />
+          <input type="text" id="reg-dept" placeholder="Department (e.g. CSE, EEE, BBA)" required class="w-full border p-2.5 rounded" />
+          <input type="password" id="reg-pass" placeholder="Password" required class="w-full border p-2.5 rounded" />
+          <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white py-2.5 rounded font-semibold">Register Account</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- DASHBOARD SECTION (Visible when logged in) -->
+    <section id="dashboard-section" class="hidden space-y-8">
+
+      <!-- 1. The 5 Core Clubs & Membership Status -->
+      <div class="bg-white p-6 rounded-xl shadow">
+        <h2 class="text-lg font-bold mb-4 text-indigo-700">University Clubs (Apply & Status)</h2>
+        <div id="clubs-grid" class="grid md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- 2. Notices Feed (Public + Member-Only) -->
+      <div class="bg-white p-6 rounded-xl shadow">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-lg font-bold text-indigo-700">Notice Board (Public & Verified Member Circulars)</h2>
+        </div>
+        <div id="notices-list" class="space-y-3 mb-6"></div>
+
+        <!-- Executive Post Notice Form -->
+        <details class="border-t pt-4">
+          <summary class="cursor-pointer font-semibold text-sm text-slate-600">+ Executive Control: Post New Notice</summary>
+          <form id="notice-form" class="mt-3 grid md:grid-cols-2 gap-3">
+            <select id="notice-club" class="border p-2 rounded" required></select>
+            <input type="text" id="notice-title" placeholder="Notice Title (min 5 chars)" required class="border p-2 rounded" />
+            <textarea id="notice-content" placeholder="Notice Details (min 10 chars)" required class="border p-2 rounded md:col-span-2"></textarea>
+            <label class="flex items-center gap-2 text-sm">
+              <input type="checkbox" id="notice-member-only" checked /> Member-Only Notice
+            </label>
+            <button type="submit" class="bg-indigo-600 text-white py-2 rounded font-semibold">Publish Notice</button>
+          </form>
+        </details>
+      </div>
+
+      <!-- 3. Campus Events & RSVP -->
+      <div class="bg-white p-6 rounded-xl shadow">
+        <h2 class="text-lg font-bold mb-4 text-indigo-700">Upcoming Club Events & Registration</h2>
+        <div id="events-list" class="space-y-3 mb-6"></div>
+
+        <!-- Executive Create Event Form -->
+        <details class="border-t pt-4">
+          <summary class="cursor-pointer font-semibold text-sm text-slate-600">+ Executive Control: Create Event</summary>
+          <form id="event-form" class="mt-3 grid md:grid-cols-2 gap-3">
+            <select id="event-club" class="border p-2 rounded" required></select>
+            <input type="text" id="event-title" placeholder="Event Title" required class="border p-2 rounded" />
+            <input type="datetime-local" id="event-date" required class="border p-2 rounded" />
+            <input type="text" id="event-venue" placeholder="Venue (e.g. Auditorium)" required class="border p-2 rounded" />
+            <input type="number" id="event-capacity" placeholder="Capacity (1-500)" required class="border p-2 rounded" />
+            <button type="submit" class="bg-indigo-600 text-white py-2 rounded font-semibold">Create Event</button>
+          </form>
+        </details>
+      </div>
+
+      <!-- 4. Executive Application Approval Panel -->
+      <div class="bg-white p-6 rounded-xl shadow">
+        <h2 class="text-lg font-bold mb-4 text-indigo-700">Executive Panel: Pending Membership Applications</h2>
+        <div id="pending-apps" class="space-y-2"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
