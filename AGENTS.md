@@ -1,0 +1,28 @@
+# AGENTS.md
+
+UCHMS — university club management portal. Two independent apps, no monorepo tooling, **no tests, lint, typecheck, or CI** (`npm test` in either package just exits 1). Verification is manual.
+
+## Layout
+
+- `backend/` — Express 5 + Mongoose API (CommonJS). Entry: `backend/server.js`. Routes in `backend/routes/` mounted at `/api/auth`, `/api/clubs`, `/api/events`; schemas in `backend/models/` (Club, Event, Membership, Notice, User).
+- `frontend/` — Capacitor 9 Android app, plain JS + Tailwind (CDN), no framework/build step. UI in `index.html`, logic in `app.js`.
+
+## Running
+
+- Backend: `node server.js` **from `backend/`** — `dotenv` loads `.env` from the cwd. Requires `.env` with `MONGO_URI`, `JWT_SECRET`, optional `PORT` (default 5000). On connect it idempotently seeds 5 core clubs.
+- Backend listens on `0.0.0.0`, but the URL logged and the frontend's `API_URL` hardcode the LAN IP `192.168.0.44`. If the machine's IP changes, update **both** `backend/server.js` (log line) and `frontend/app.js` (`API_URL`, line 1), or the Android app can't reach the API.
+- Frontend: no dev server script. `frontend/backend.code-workspace` uses VS Code Live Server against `frontend/` root.
+- Android build: platform is checked in at `frontend/android/`. After changing web assets run `npx cap sync` (or `npx cap copy`) from `frontend/`, then build in Android Studio. From the CLI, set `$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'` first — the default `java` on PATH is 8, but AGP 9.4.1 needs 17+ (versions in `android/build.gradle`, `variables.gradle`, and the Gradle wrapper must stay at the Capacitor 9 template's AGP 9.4.1 / compileSdk 37 / Gradle 9.8.2; older combos fail AAR metadata checks).
+
+## Gotchas
+
+- **`frontend/index.html` and `frontend/app.js` are duplicate copies of `frontend/www/`** (which is Capacitor's `webDir`). They are currently byte-identical — keep them that way: edit one file, copy to the other (`www/` is what ships to Android, root is what Live Server serves).
+- **No auth enforcement.** Login/register return a JWT, but no route verifies it and the frontend never sends it. Every endpoint trusts `user_id` passed in the query string or body. Don't assume endpoints are protected; preserve this contract (or add middleware everywhere at once, not piecemeal).
+- Mongoose schemas use `snake_case` fields (`club_name`, `club_id`, `posted_by`) — match that style in both layers.
+- `.env` is gitignored via `*.env`; don't commit secrets or invent env vars beyond the three above.
+
+## API surface (frontend expects exactly these)
+
+- `POST /api/auth/register`, `POST /api/auth/login`
+- `GET|POST /api/clubs`, `POST /api/clubs/apply`, `GET|PATCH /api/clubs/memberships[/:id]`, `GET|POST /api/clubs/notices`
+- `GET|POST /api/events`, `POST /api/events/:id/rsvp`, `PATCH /api/events/:id/attendance`, `GET /api/events/portfolio/:user_id` (PDF via pdfkit)
