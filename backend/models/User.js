@@ -6,6 +6,9 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, minlength: 6, maxlength: 50 },
   password_hash: { type: String, required: true },
   department: { type: String, required: true, minlength: 3, maxlength: 20 },
+  role: { type: String, enum: ['student', 'executive'], default: 'student' },
+  failed_login_attempts: { type: Number, default: 0 },
+  locked_until: { type: Date, default: null },
   created_at: { type: Date, default: Date.now }
 });
 

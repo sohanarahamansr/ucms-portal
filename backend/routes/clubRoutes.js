@@ -2,8 +2,20 @@ const express = require('express');
 const Club = require('../models/Club');
 const Membership = require('../models/Membership');
 const Notice = require('../models/Notice');
+const User = require('../models/User');
 
 const router = express.Router();
+
+// Notices policy: students read-only, executives full CRUD.
+// No auth middleware in this app — the acting user id comes from the request,
+// so verify their role server-side before any write.
+async function requireExecutive(userId, res) {
+  if (!userId) { res.status(400).json({ error: 'user_id required.' }); return false; }
+  const user = await User.findById(userId);
+  if (!user) { res.status(404).json({ error: 'User not found.' }); return false; }
+  if (user.role !== 'executive') { res.status(403).json({ error: 'Executive access required.' }); return false; }
+  return true;
+}
 
 // Get all 5 clubs
 router.get('/', async (req, res) => {
@@ -48,12 +60,43 @@ router.patch('/memberships/:id', async (req, res) => {
   }
 });
 
-// Post a Notice (FR-TAC-02)
+// Post a Notice (FR-TAC-02) — executive only
 router.post('/notices', async (req, res) => {
   try {
     const { club_id, title, content, is_member_only, posted_by } = req.body;
+    if (!(await requireExecutive(posted_by, res))) return;
     const notice = await Notice.create({ club_id, title, content, is_member_only, posted_by });
     res.status(201).json(notice);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Update a Notice — executive only
+router.patch('/notices/:id', async (req, res) => {
+  try {
+    const { user_id, title, content, is_member_only } = req.body;
+    if (!(await requireExecutive(user_id, res))) return;
+    const update = {};
+    if (title !== undefined) update.title = title;
+    if (content !== undefined) update.content = content;
+    if (is_member_only !== undefined) update.is_member_only = is_member_only;
+    const updated = await Notice.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
+    if (!updated) return res.status(404).json({ error: 'Notice not found.' });
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Delete a Notice — executive only
+router.delete('/notices/:id', async (req, res) => {
+  try {
+    const { user_id } = req.body;
+    if (!(await requireExecutive(user_id, res))) return;
+    const deleted = await Notice.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'Notice not found.' });
+    res.json({ message: 'Notice deleted.' });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
