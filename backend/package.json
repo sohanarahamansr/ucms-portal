@@ -19,5 +19,9 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.1",
     "pdfkit": "^0.21.0"
+  },
+  "devDependencies": {
+    "pdf-parse": "^2.4.5",
+    "pdfjs-dist": "^6.5.438"
   }
 }

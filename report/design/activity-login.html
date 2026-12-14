@@ -31,26 +31,24 @@
     <line x1="450" y1="373" x2="450" y2="407"/>
     <line x1="450" y1="473" x2="450" y2="507"/>
     <line x1="450" y1="573" x2="450" y2="607"/>
-    <line x1="450" y1="673" x2="450" y2="707"/>
     <line x1="450" y1="773" x2="450" y2="812"/>
     <!-- No branch: exists? -->
     <line x1="345" y1="240" x2="230" y2="240"/>
     <!-- locked? yes -->
     <line x1="555" y1="340" x2="700" y2="340"/>
-    <!-- match? no -->
-    <line x1="345" y1="440" x2="230" y2="440"/>
+    <!-- match? yes -> bypass straight to clear-failure-counters -->
+    <polyline points="565,441 640,441 640,741 545,741" marker-end="url(#a)"/>
     <!-- attempts >=10 yes -->
     <line x1="555" y1="540" x2="700" y2="540"/>
-    <!-- attempts <10 no -> loop back -->
-    <polyline points="230,540 130,540 130,440 337,440" marker-end="url(#a)"/>
-    <!-- wrong password loop back to attempts counter? counter is below; loop from attempts<10 to enter creds -->
-    <polyline points="230,440 90,440 90,140 442,140" marker-end="url(#a)"/>
+    <!-- attempts <10 no -> show remaining attempts, then loop back to enter credentials -->
+    <polyline points="355,641 150,641 150,143 347,143" marker-end="url(#a)"/>
   </g>
   <text class="t" x="385" y="232" font-weight="bold">No</text>
   <text class="t" x="618" y="332" font-weight="bold">Yes</text>
-  <text class="t" x="385" y="432" font-weight="bold">No</text>
+  <text class="t" x="462" y="495" font-weight="bold">No</text>
+  <text class="t" x="600" y="433" font-weight="bold">Yes</text>
   <text class="t" x="618" y="532" font-weight="bold">Yes</text>
-  <text class="t" x="300" y="532" font-weight="bold">No (&lt;10)</text>
+  <text class="t" x="462" y="595" font-weight="bold">No</text>
 
   <!-- terminal nodes -->
   <rect x="140" y="195" width="180" height="52" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>

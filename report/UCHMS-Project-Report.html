@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>UCHMS — Project Report</title>
+<style>
+  @page {
+    size: A4;
+    margin: 25mm 20mm 25mm 20mm;
+    @bottom-center {
+      content: counter(page);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12pt;
+      color: #000;
+    }
+  }
+  @page :first { @bottom-center { content: none; } }
+  @page landscape {
+    size: A4 landscape;
+    margin: 15mm 18mm 18mm 18mm;
+    @bottom-center {
+      content: counter(page);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12pt;
+      color: #000;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 12pt;
+    line-height: 1.5;
+    color: #000;
+  }
+  p { margin: 0 0 8pt 0; text-align: justify; }
+  strong { font-weight: bold; }
+
+  h1 {
+    font-size: 14pt;
+    font-weight: bold;
+    text-align: center;
+    margin: 0 0 16pt 0;
+    page-break-after: avoid;
+  }
+  h2 {
+    font-size: 14pt;
+    font-weight: bold;
+    margin: 18pt 0 8pt 0;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 12pt;
+    font-weight: bold;
+    margin: 14pt 0 6pt 0;
+    page-break-after: avoid;
+  }
+  .chapter { page-break-before: always; }
+
+  ul, ol { margin: 4pt 0 10pt 0; padding-left: 26pt; }
+  li { margin-bottom: 4pt; text-align: justify; }
+
+  .page-break { page-break-after: always; }
+
+  /* ---------- Cover ---------- */
+  .cover { text-align: center; page-break-after: always; }
+  .crest {
+    width: 118px; height: 118px;
+    border: 3px double #000;
+    border-radius: 50%;
+    margin: 6pt auto 10pt auto;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12pt; font-weight: bold; line-height: 1.3;
+  }
+  .cover .uni { font-size: 16pt; font-weight: bold; letter-spacing: 1px; margin-top: 4pt; }
+  .cover .dept { font-size: 12pt; margin-top: 2pt; }
+  .cover .rule { border: none; border-top: 2pt solid #000; width: 70%; margin: 16pt auto; }
+  .cover .course { font-size: 12pt; margin-bottom: 14pt; }
+  .cover .label { font-size: 12pt; font-weight: bold; letter-spacing: 2px; }
+  .cover .report-word { font-size: 14pt; font-weight: bold; margin-top: 14pt; letter-spacing: 6px; }
+  .cover .title {
+    font-size: 16pt; font-weight: bold; font-style: italic;
+    margin: 10pt auto; max-width: 90%;
+  }
+  .cover .sub { font-size: 12pt; margin-top: 4pt; }
+  .cover .block { margin-top: 16pt; font-size: 12pt; }
+  .cover .block b { display: block; font-size: 12pt; }
+  .cover .date { margin-top: 22pt; font-size: 12pt; }
+
+  /* ---------- Front matter ---------- */
+  .front { page-break-after: always; }
+  .signature { margin-top: 40pt; }
+  .signature .line { border-bottom: 1pt solid #000; width: 45%; margin-top: 30pt; }
+
+  /* ---------- Table of contents ---------- */
+  .toc { page-break-after: always; }
+  .toc-line { display: flex; align-items: baseline; margin: 3pt 0; }
+  .toc-line .txt { white-space: nowrap; }
+  .toc-line .dots { flex: 1; border-bottom: 1pt dotted #000; margin: 0 6pt; transform: translateY(-4pt); }
+  .toc-line .pg { min-width: 26pt; text-align: right; }
+  .toc-line.major { font-weight: bold; margin-top: 10pt; }
+  .toc-line.minor { padding-left: 20pt; }
+
+  /* ---------- Figures ---------- */
+  .figure { text-align: center; margin: 12pt 0 4pt 0; page-break-inside: avoid; }
+  .figure img { max-width: 100%; height: auto; border: 1pt solid #bbb; }
+  .caption { font-size: 11pt; font-style: italic; text-align: center; margin: 4pt 0 14pt 0; }
+
+  .land {
+    page: landscape;
+    page-break-after: always;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  .land img { max-width: 100%; max-height: 148mm; height: auto; border: 1pt solid #bbb; }
+  .land .caption { font-size: 11pt; font-style: italic; margin-top: 6pt; }
+
+  /* ---------- Tables ---------- */
+  table { border-collapse: collapse; width: 100%; margin: 8pt 0 14pt 0; font-size: 12pt; }
+  th, td { border: 1pt solid #000; padding: 4pt 6pt; vertical-align: top; text-align: left; }
+  th { background: #e6e6e6; font-weight: bold; text-align: center; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  td.c, th.c { text-align: center; }
+  .schema-title { font-weight: bold; font-size: 12pt; margin: 14pt 0 2pt 0; text-align: left; }
+
+  /* ---------- Code ---------- */
+  pre {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 10pt;
+    line-height: 1.35;
+    background: #f7f7f7;
+    border: 1pt solid #ccc;
+    padding: 8pt 10pt;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 6pt 0 4pt 0;
+    page-break-inside: avoid;
+  }
+  code { font-family: "Courier New", Courier, monospace; font-size: 10.5pt; }
+  .snip-note { font-size: 11pt; font-style: italic; margin: 10pt 0 2pt 0; text-align: left; }
+  .snippet { break-inside: avoid; page-break-inside: avoid; }
+
+  .refs li { margin-bottom: 6pt; }
+  .end-note { text-align: center; font-size: 12pt; font-style: italic; margin-top: 24pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER PAGE ============================ -->
+<div class="cover">
+  <div class="crest"><span>[University<br />Logo]</span></div>
+  <div class="uni">[UNIVERSITY NAME]</div>
+  <div class="dept">Department of [Department Name]</div>
+  <hr class="rule" />
+  <div class="course"><strong>COURSE:</strong> Software Development and Project Management</div>
+  <div class="label">PROJECT REPORT</div>
+  <div class="report-word">ON</div>
+  <div class="title">&ldquo;Design and Implementation of a University Club Management System (UCHMS)&rdquo;</div>
+  <hr class="rule" />
+  <div class="block">
+    <b>SUBMITTED BY:</b>
+    [Student Name]<br />
+    Student ID: [Student ID]<br />
+    [Program / Batch]
+  </div>
+  <div class="block">
+    <b>SUBMITTED TO:</b>
+    [Supervisor / Instructor Name]<br />
+    [Designation]<br />
+    Course: Software Development and Project Management
+  </div>
+  <div class="date"><strong>Date:</strong> December 2026</div>
+</div>
+
+<!-- ============================ DECLARATION ============================ -->
+<div class="front">
+  <h1>DECLARATION</h1>
+  <p>
+    I hereby declare that this project report entitled <em>&ldquo;Design and Implementation of a
+    University Club Management System (UCHMS)&rdquo;</em>, submitted as part of the course
+    <strong>Software Development and Project Management</strong>, is a record of original work
+    carried out by me under the guidance of my supervisor. It has not been submitted, in whole or
+    in part, for any other degree, diploma or certificate of this or any other institution. All
+    sources of information and ideas that have been used have been acknowledged in this report.
+  </p>
+  <div class="signature">
+    <div class="line"></div>
+    <p style="margin-top:4pt;">Signature of the Student</p>
+    <p style="margin-top:24pt;"><strong>Name:</strong> [Student Name] &nbsp;&nbsp;&nbsp;
+    <strong>ID:</strong> [Student ID]</p>
+    <p><strong>Date:</strong> December 2026</p>
+  </div>
+</div>
+
+<!-- ============================ ACKNOWLEDGEMENT ============================ -->
+<div class="front">
+  <h1>ACKNOWLEDGEMENT</h1>
+  <p>
+    I would like to express my sincere gratitude to my project supervisor,
+    [Supervisor / Instructor Name], for the valuable guidance, continuous encouragement and
+    timely suggestions throughout the course of this project. I am thankful to the Department of
+    [Department Name] for providing the laboratory facilities and the academic environment
+    required to complete this work.
+  </p>
+  <p>
+    I also acknowledge the course <strong>Software Development and Project Management</strong>,
+    which provided the framework and methodology for planning, designing and documenting this
+    system. My thanks go to my classmates for their feedback during the testing phase, and to my
+    family and friends for their constant support and motivation.
+  </p>
+</div>
+
+<!-- ============================ ABSTRACT ============================ -->
+<div class="front">
+  <h1>ABSTRACT</h1>
+  <p>
+    The University Club Management System (UCHMS) is a full-stack web and Android application
+    that digitizes the everyday operation of university clubs. Universities typically host dozens
+    of clubs &mdash; cultural, technical, literary and sports &mdash; whose membership records,
+    event announcements, attendance registers and notices are maintained manually on paper or
+    scattered across social-media groups, leading to lost records, missed announcements and no
+    verifiable participation history. UCHMS centralizes these activities in a single authenticated
+    portal where students register with their university credentials, browse clubs filtered by
+    department eligibility, apply for membership, RSVP for events and track their own attendance,
+    while club executives manage club profiles, approve or reject applications, publish notices,
+    create events and mark attendance for any registered participant. The system enforces
+    security through bcrypt password hashing, JSON Web Token authentication on every protected
+    route, an account lockout after ten failed login attempts and role-based access control that
+    restricts executive functions to executive accounts. Additional features include a
+    chart-based attendance analytics dashboard for executives, a machine-readable PDF
+    participation portfolio for students, and an offline-capable Android build produced with
+    Capacitor. The implemented system was verified through sixteen automated API assertions
+    covering authentication, authorization, attendance and data-integrity scenarios &mdash; all
+    of which passed &mdash; and through manual browser testing of all eight user-interface pages.
+  </p>
+</div>
+
+<!-- ============================ TABLE OF CONTENTS ============================ -->
+<div class="toc">
+  <h1>TABLE OF CONTENTS</h1>
+
+  <div class="toc-line major"><span class="txt">DECLARATION</span><span class="dots"></span><span class="pg" data-key="decl">2</span></div>
+  <div class="toc-line major"><span class="txt">ACKNOWLEDGEMENT</span><span class="dots"></span><span class="pg" data-key="ack">3</span></div>
+  <div class="toc-line major"><span class="txt">ABSTRACT</span><span class="dots"></span><span class="pg" data-key="abstract">4</span></div>
+
+  <div class="toc-line major"><span class="txt">CHAPTER 1: INTRODUCTION</span><span class="dots"></span><span class="pg" data-key="ch1">6</span></div>
+  <div class="toc-line minor"><span class="txt">1.1 Background</span><span class="dots"></span><span class="pg" data-key="s11">6</span></div>
+  <div class="toc-line minor"><span class="txt">1.2 Problem Statement</span><span class="dots"></span><span class="pg" data-key="s12">6</span></div>
+  <div class="toc-line minor"><span class="txt">1.3 Objectives</span><span class="dots"></span><span class="pg" data-key="s13">6</span></div>
+  <div class="toc-line minor"><span class="txt">1.4 Scope &amp; Limitations</span><span class="dots"></span><span class="pg" data-key="s14">7</span></div>
+
+  <div class="toc-line major"><span class="txt">CHAPTER 2: SYSTEM ANALYSIS &amp; REQUIREMENTS</span><span class="dots"></span><span class="pg" data-key="ch2">8</span></div>
+  <div class="toc-line minor"><span class="txt">2.1 Existing System</span><span class="dots"></span><span class="pg" data-key="s21">8</span></div>
+  <div class="toc-line minor"><span class="txt">2.2 Proposed System</span><span class="dots"></span><span class="pg" data-key="s22">8</span></div>
+  <div class="toc-line minor"><span class="txt">2.3 Functional Requirements</span><span class="dots"></span><span class="pg" data-key="s23">8</span></div>
+  <div class="toc-line minor"><span class="txt">2.4 Non-Functional Requirements</span><span class="dots"></span><span class="pg" data-key="s24">9</span></div>
+  <div class="toc-line minor"><span class="txt">2.5 Hardware &amp; Software Requirements</span><span class="dots"></span><span class="pg" data-key="s25">10</span></div>
+
+  <div class="toc-line major"><span class="txt">CHAPTER 3: SYSTEM DESIGN</span><span class="dots"></span><span class="pg" data-key="ch3">12</span></div>
+  <div class="toc-line minor"><span class="txt">3.1 Use Case Diagram</span><span class="dots"></span><span class="pg" data-key="s31">12</span></div>
+  <div class="toc-line minor"><span class="txt">3.2 Activity / Flow Chart</span><span class="dots"></span><span class="pg" data-key="s32">14</span></div>
+  <div class="toc-line minor"><span class="txt">3.3 E-R Diagram</span><span class="dots"></span><span class="pg" data-key="s33">18</span></div>
+  <div class="toc-line minor"><span class="txt">3.4 Database Schema</span><span class="dots"></span><span class="pg" data-key="s34">20</span></div>
+
+  <div class="toc-line major"><span class="txt">CHAPTER 4: IMPLEMENTATION</span><span class="dots"></span><span class="pg" data-key="ch4">23</span></div>
+  <div class="toc-line minor"><span class="txt">4.1 Technology Stack Description</span><span class="dots"></span><span class="pg" data-key="s41">23</span></div>
+  <div class="toc-line minor"><span class="txt">4.2 UI Screenshots</span><span class="dots"></span><span class="pg" data-key="s42">23</span></div>
+  <div class="toc-line minor"><span class="txt">4.3 Key Code Snippets</span><span class="dots"></span><span class="pg" data-key="s43">36</span></div>
+
+  <div class="toc-line major"><span class="txt">CHAPTER 5: TESTING</span><span class="dots"></span><span class="pg" data-key="ch5">40</span></div>
+  <div class="toc-line minor"><span class="txt">5.1 Test Cases</span><span class="dots"></span><span class="pg" data-key="s51">40</span></div>
+
+  <div class="toc-line major"><span class="txt">CHAPTER 6: CONCLUSION &amp; FUTURE SCOPE</span><span class="dots"></span><span class="pg" data-key="ch6">42</span></div>
+  <div class="toc-line minor"><span class="txt">6.1 Conclusion</span><span class="dots"></span><span class="pg" data-key="s61">42</span></div>
+  <div class="toc-line minor"><span class="txt">6.2 Future Scope</span><span class="dots"></span><span class="pg" data-key="s62">42</span></div>
+
+  <div class="toc-line major"><span class="txt">REFERENCES</span><span class="dots"></span><span class="pg" data-key="refs">43</span></div>
+</div>
+
+<!-- ============================ CHAPTER 1 ============================ -->
+<div class="chapter">
+  <h1>CHAPTER 1: INTRODUCTION</h1>
+
+  <h2>1.1 Background</h2>
+  <p>
+    Higher-education institutions encourage students to join clubs &mdash; cultural, literary,
+    technical, sports and community-service clubs &mdash; because these activities build
+    teamwork, leadership and communication skills that classrooms alone cannot provide. A typical
+    university hosts tens of such clubs, each with its own executive board, membership base,
+    event calendar and flow of announcements. Today most of this coordination happens
+    informally: membership forms are collected on paper and filed in club rooms, event
+    announcements are forwarded through messaging groups, attendance is written in registers that
+    are transcribed &mdash; or frequently lost &mdash; afterwards, and the central authority has
+    little visibility into which clubs are active or which students actually participated.
+  </p>
+  <p>
+    As the number of clubs and students grows, these manual processes become slow, inconsistent
+    and impossible to report on. UCHMS (University Club Management System) addresses this by
+    providing one authenticated portal through which every stakeholder &mdash; student and club
+    executive &mdash; performs the club&rsquo;s official record-keeping digitally, from
+    membership application to event attendance and participation history.
+  </p>
+
+  <h2>1.2 Problem Statement</h2>
+  <p>
+    The specific problem UCHMS solves is that university club management is manual, fragmented
+    and error-prone. Membership applications are handled on paper, so duplicate or ineligible
+    applications are discovered late; notices posted on social media are missed by students who
+    are not part of the group; event attendance registers are unreliable, making it impossible to
+    prove who actually participated; there is no enforced separation between what a student and
+    an executive may do, so records can be altered by anyone; and producing a participation
+    history for a student &mdash; required for transcripts, CVs and awards &mdash; means
+    manually reconstructing records from several unrelated sources. In short, there is no single,
+    secure, authoritative system of record for club activities.
+  </p>
+
+  <h2>1.3 Objectives</h2>
+  <ul>
+    <li>Provide a <strong>centralized, authenticated portal</strong> for all club activities of the university.</li>
+    <li>Enforce <strong>role-based access control</strong> so that students and club executives can each perform only their permitted actions.</li>
+    <li>Allow students to <strong>browse clubs</strong>, apply for membership subject to <strong>department eligibility</strong>, RSVP for events and view their own attendance record.</li>
+    <li>Allow executives to <strong>create and manage clubs</strong>, approve or reject membership applications, post notices and create events.</li>
+    <li>Let executives <strong>mark attendance for any registered participant</strong> of an event and analyse attendance through interactive charts.</li>
+    <li>Issue a <strong>verifiable PDF participation portfolio</strong> summarizing a student&rsquo;s club involvement.</li>
+    <li>Secure the system with <strong>password hashing, JSON Web Token (JWT) authentication, brute-force lockout and rate limiting</strong>.</li>
+    <li>Deliver the application as an <strong>offline-capable Android app</strong> in addition to the web interface.</li>
+  </ul>
+
+  <h2>1.4 Scope &amp; Limitations</h2>
+  <p><strong>Scope &mdash; the system can:</strong></p>
+  <ul>
+    <li>Register and authenticate students, and issue 7-day JWT sessions.</li>
+    <li>Maintain a directory of university clubs with department-based eligibility rules.</li>
+    <li>Process membership applications through an executive approval queue.</li>
+    <li>Publish club notices (public or member-only) with full executive CRUD control.</li>
+    <li>Create events with capacity limits, RSVP registration and executive attendance marking for any registrant.</li>
+    <li>Show executives an attendance analytics dashboard and students their own attendance history.</li>
+    <li>Generate a PDF participation portfolio for any student.</li>
+    <li>Manage user roles (promote/demote executives) with cascade deletion of a user&rsquo;s records.</li>
+    <li>Run in any modern browser and as a native Android application built with Capacitor.</li>
+  </ul>
+  <p><strong>Limitations &mdash; the system cannot (yet):</strong></p>
+  <ul>
+    <li>Send e-mail, SMS or push notifications; announcements are visible only after login.</li>
+    <li>Process payments for event fees or club subscriptions.</li>
+    <li>Verify identity against a university identity provider; registration is self-service.</li>
+    <li>Promote executives automatically &mdash; the executive role is assigned manually in the database.</li>
+    <li>Support multiple universities or campuses from one deployment.</li>
+    <li>Provide an automated test/continuous-integration pipeline; verification is done by scripted API tests and manual browser testing.</li>
+  </ul>
+</div>
+
+<!-- ============================ CHAPTER 2 ============================ -->
+<div class="chapter">
+  <h1>CHAPTER 2: SYSTEM ANALYSIS &amp; REQUIREMENTS</h1>
+
+  <h2>2.1 Existing System</h2>
+  <p>
+    In the existing (manual) system, club affairs are handled through a combination of paper
+    forms, printed attendance registers, spreadsheet files kept by individual executives, and
+    chat groups for announcements. A student who wants to join a club fills a paper form and
+    hands it to an executive, who files it away; event notices are forwarded in messaging groups
+    and are easily missed; attendance is collected on paper at the venue and later copied into a
+    spreadsheet, if at all.
+  </p>
+  <p>The drawbacks of this approach are:</p>
+  <ul>
+    <li><strong>Data loss and duplication</strong> &mdash; paper records are misplaced, damaged or duplicated, and there is no single authoritative copy.</li>
+    <li><strong>No access control</strong> &mdash; anyone can read or edit any record; there is no distinction between a member&rsquo;s and an executive&rsquo;s authority.</li>
+    <li><strong>Unverifiable attendance</strong> &mdash; registers can be signed by absent students, and reconstructing a student&rsquo;s participation history is manual and unreliable.</li>
+    <li><strong>Missed communication</strong> &mdash; announcements reach only those who are in the chat group.</li>
+    <li><strong>No reporting</strong> &mdash; producing statistics such as &ldquo;most active club&rdquo; or &ldquo;events conducted this semester&rdquo; requires manual counting.</li>
+  </ul>
+
+  <h2>2.2 Proposed System</h2>
+  <p>
+    The proposed system replaces all of the above with a single web application backed by a
+    REST API and a document database, plus an Android application that wraps the same interface.
+    Every user registers with a university e-mail address and password; passwords are stored only
+    as bcrypt hashes, and every request to a protected API route must carry a signed JSON Web
+    Token. Students see a personalized view: clubs they can join (filtered by their department),
+    notices, events they can RSVP to, their own attendance record and a button to download their
+    PDF portfolio. Executives get additional panels: club management, the approval queue, notice
+    posting, event creation, an attendance panel that marks any registrant, an analytics
+    dashboard with charts, and user-role management.
+  </p>
+  <p>
+    Because all business rules (eligibility, role checks, capacity limits) are enforced on the
+    server, the same API safely serves both the browser client and the Android app, and the data
+    remains consistent no matter which interface is used.
+  </p>
+
+  <h2>2.3 Functional Requirements</h2>
+  <table>
+    <thead>
+      <tr><th class="c">ID</th><th>Requirement</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="c">FR-01</td><td>User Registration &amp; Login</td><td>Students register with student ID, name, e-mail, department and password; login returns a 7-day JWT. Ten wrong passwords lock the account for ten minutes; login is rate-limited per IP.</td></tr>
+      <tr><td class="c">FR-02</td><td>Club Directory</td><td>Five core clubs are seeded automatically; executives can create and edit clubs (name, category, description, eligible departments).</td></tr>
+      <tr><td class="c">FR-03</td><td>Membership Application</td><td>A student applies to a club; the server rejects the application with HTTP 403 if the student&rsquo;s department is not in the club&rsquo;s eligibility list; duplicate applications are blocked.</td></tr>
+      <tr><td class="c">FR-04</td><td>Approval Workflow</td><td>Applications appear as PENDING in the executive&rsquo;s approvals panel; the executive approves or rejects each one, changing the membership status.</td></tr>
+      <tr><td class="c">FR-05</td><td>Notice Management</td><td>Executives create, edit and delete notices for their clubs, optionally marking them member-only; students have read-only access.</td></tr>
+      <tr><td class="c">FR-06</td><td>Event Management &amp; RSVP</td><td>Executives create events with date, venue and capacity; students RSVP until capacity is reached and can see their registration status.</td></tr>
+      <tr><td class="c">FR-07</td><td>Attendance Marking</td><td>An executive opens the attendance panel of an event and marks or unmarks <em>any</em> registrant; students can never mark attendance.</td></tr>
+      <tr><td class="c">FR-08</td><td>Attendance Analytics</td><td>Executives see aggregate charts (total attendance, club-wise counts, monthly timeline); students see only their own attendance history.</td></tr>
+      <tr><td class="c">FR-09</td><td>PDF Portfolio</td><td>Any user downloads a PDF listing a student&rsquo;s registered events, attendance status and roles, generated server-side with pdfkit.</td></tr>
+      <tr><td class="c">FR-10</td><td>User Management</td><td>Executives list all users (without password hashes), promote/demote the executive role and delete accounts, which cascades to memberships and posted notices.</td></tr>
+      <tr><td class="c">FR-11</td><td>Session Handling</td><td>The client stores the session in localStorage, attaches the token to every API call automatically, and returns to the login page when the token expires (HTTP 401).</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.4 Non-Functional Requirements</h2>
+  <table>
+    <thead>
+      <tr><th>Category</th><th>Requirement</th><th>How it is met</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Security</strong></td><td>Protect credentials and sessions</td><td>bcrypt hashing (cost 10), signed JWT (7-day expiry), account lockout after 10 failed attempts, login rate limiting (100 requests / 15 min / IP), server-side RBAC on every executive route.</td></tr>
+      <tr><td><strong>Performance</strong></td><td>Fast responses for interactive use</td><td>REST endpoints return JSON only; queries use indexed <code>_id</code> references; front-end assets are served locally with no CDN dependency.</td></tr>
+      <tr><td><strong>Reliability</strong></td><td>No corrupt or lost records</td><td>Mongoose schema validation on write, atomic document updates for RSVP/attendance, MongoDB Atlas replica-set storage with automatic backups.</td></tr>
+      <tr><td><strong>Usability</strong></td><td>Clear, friendly interface</td><td>Consistent dashboard layout, toast notifications instead of browser alerts, custom confirmation modals, themed date/time pickers, responsive Tailwind styling.</td></tr>
+      <tr><td><strong>Portability</strong></td><td>Works offline and on mobile</td><td>All libraries (Tailwind, Phosphor icons, Chart.js, flatpickr) are vendored locally; Capacitor wraps the same web assets into an Android APK.</td></tr>
+      <tr><td><strong>Availability</strong></td><td>Accessible from campus devices</td><td>Backend binds to 0.0.0.0 so phones on the same LAN reach the API; database hosted on MongoDB Atlas (cloud).</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.5 Hardware &amp; Software Requirements</h2>
+  <h3>Software Requirements</h3>
+  <table>
+    <thead>
+      <tr><th>Component</th><th>Software Used</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Operating system (development)</td><td>Windows 10/11 (any OS with Node.js works)</td></tr>
+      <tr><td>Runtime &amp; backend framework</td><td>Node.js 20+, Express 5</td></tr>
+      <tr><td>Database &amp; ODM</td><td>MongoDB Atlas (cloud), Mongoose 8</td></tr>
+      <tr><td>Authentication libraries</td><td>jsonwebtoken (JWT), bcrypt (hashing), express-rate-limit</td></tr>
+      <tr><td>PDF generation</td><td>pdfkit</td></tr>
+      <tr><td>Front-end</td><td>HTML5, CSS3, Tailwind CSS (vendored), Vanilla JavaScript</td></tr>
+      <tr><td>UI libraries</td><td>Phosphor Icons, flatpickr (date/time picker), Chart.js 4</td></tr>
+      <tr><td>Mobile packaging</td><td>Capacitor 9, Android Studio, Gradle 9.8.2, JDK 17</td></tr>
+      <tr><td>Editor &amp; tooling</td><td>Visual Studio Code, Git/GitHub, Chrome browser</td></tr>
+    </tbody>
+  </table>
+  <h3>Hardware Requirements</h3>
+  <table>
+    <thead>
+      <tr><th>Entity</th><th>Minimum Requirement</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Development / server machine</td><td>x86-64 dual-core CPU, 4 GB RAM (8 GB recommended), 500 MB free disk</td></tr>
+      <tr><td>Client (web)</td><td>Any device with a modern browser (Chrome, Edge, Firefox) and 2 GB RAM</td></tr>
+      <tr><td>Client (mobile)</td><td>Android 7.0+ smartphone with 2 GB RAM</td></tr>
+      <tr><td>Network</td><td>Internet access for MongoDB Atlas; campus LAN access to the API server</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ============================ CHAPTER 3 ============================ -->
+<div class="chapter">
+  <h1>CHAPTER 3: SYSTEM DESIGN</h1>
+  <p>
+    This chapter presents the design of UCHMS: the use case model that defines who interacts with
+    the system and how, the activity flows of the two most important processes, the
+    entity-relationship model of the database, and the physical database schema.
+  </p>
+
+  <h2>3.1 Use Case Diagram</h2>
+  <p>
+    Figure 3.1 shows the use case diagram of the portal. Two actors are identified: the
+    <strong>Student</strong>, who uses the system for self-service actions, and the
+    <strong>Executive</strong>, who additionally performs the club-management actions. Login and
+    the attendance tracker are shared use cases available to both roles (the student sees only
+    his own tracker, the executive sees the club-wide tracker). All executive use cases are
+    guarded on the server side: the API returns HTTP 403 to any non-executive caller.
+  </p>
+</div>
+
+<div class="land">
+  <img src="design/fig-3.1-use-case-diagram.jpeg" alt="Use case diagram" />
+  <div class="caption">Figure 3.1: Use case diagram of the UCMS portal showing Student and Executive actors and their use cases.</div>
+</div>
+
+<div class="chapter" style="page-break-before: auto;">
+  <h2>3.2 Activity / Flow Chart</h2>
+  <p>
+    Figure 3.2a shows the activity flow of student login, including the brute-force protection
+    logic. The flow checks whether the e-mail exists, whether the account is currently locked,
+    and whether the password hash matches. On a wrong password the failure counter is
+    incremented; the user is told how many attempts remain, and on the tenth failure the account
+    is locked for ten minutes &mdash; even a correct password is rejected with HTTP 429 during
+    that window. On success the counters are cleared, a signed JWT valid for seven days is
+    issued, and the session is stored in the browser.
+  </p>
+</div>
+
+<div class="land">
+  <img src="design/fig-3.2a-activity-login.jpeg" alt="Activity flow: login" />
+  <div class="caption">Figure 3.2a: Activity flow of the login process including the 10-attempt lockout.</div>
+</div>
+
+<div class="chapter" style="page-break-before: auto;">
+  <p>
+    Figure 3.2b shows the activity flow of a membership application. The server first validates
+    the student&rsquo;s department against the club&rsquo;s eligibility list and blocks
+    duplicates, then creates a PENDING membership that appears in the executive&rsquo;s approval
+    queue. The executive reviews it and either approves it &mdash; which sets the status to
+    APPROVED and records the join date &mdash; or rejects it, and the student sees the outcome
+    on the approvals and clubs pages.
+  </p>
+</div>
+
+<div class="land">
+  <img src="design/fig-3.2b-activity-apply.jpeg" alt="Activity flow: membership application" />
+  <div class="caption">Figure 3.2b: Activity flow of the club membership application and approval process.</div>
+</div>
+
+<div class="chapter" style="page-break-before: auto;">
+  <h2>3.3 E-R Diagram</h2>
+  <p>
+    Figure 3.3 shows the entity-relationship diagram of the database. Five entities are
+    modelled: <strong>User</strong>, <strong>Club</strong>, <strong>Membership</strong>,
+    <strong>Event</strong> and <strong>Notice</strong>. A user may hold many memberships
+    (1:N), a club receives many memberships, hosts many events and publishes many notices
+    (1:N each). Event registrations are stored as embedded documents inside the Event entity,
+    so a user relates to an event through the embedded registration record (1:N). A notice is
+    authored by exactly one user through the <em>posted_by</em> reference (1:N). Foreign keys
+    are MongoDB ObjectId references resolved with Mongoose <em>populate()</em>.
+  </p>
+</div>
+
+<div class="land">
+  <img src="design/fig-3.3-er-diagram.jpeg" alt="Entity-relationship diagram" />
+  <div class="caption">Figure 3.3: Entity-relationship diagram of the UCMS database (five collections and their relationships).</div>
+</div>
+
+<div class="chapter" style="page-break-before: auto;">
+  <h2>3.4 Database Schema</h2>
+  <p>
+    The database is a MongoDB (document) database accessed through Mongoose. The following
+    tables list every collection with its columns, data types and key constraints.
+  </p>
+
+  <div class="schema-title">Table 3.1: Collection &mdash; users</div>
+  <table>
+    <thead><tr><th>Column</th><th>Data Type</th><th>Key / Constraint</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>_id</td><td>ObjectId</td><td><strong>Primary Key</strong></td><td>Auto-generated user identifier</td></tr>
+      <tr><td>student_id</td><td>String</td><td><strong>Unique</strong>, required</td><td>University roll number</td></tr>
+      <tr><td>full_name</td><td>String</td><td>required</td><td>Display name of the user</td></tr>
+      <tr><td>email</td><td>String</td><td><strong>Unique</strong>, required, lowercase</td><td>Login identifier</td></tr>
+      <tr><td>password_hash</td><td>String</td><td>required</td><td>bcrypt hash (cost factor 10)</td></tr>
+      <tr><td>department</td><td>String</td><td>required</td><td>Student&rsquo;s department (used for club eligibility)</td></tr>
+      <tr><td>role</td><td>String</td><td>enum: student | executive</td><td>Authorization role, default &ldquo;student&rdquo;</td></tr>
+      <tr><td>failed_login_attempts</td><td>Number</td><td>default 0</td><td>Wrong-password counter for lockout</td></tr>
+      <tr><td>locked_until</td><td>Date</td><td>default null</td><td>Lockout expiry timestamp</td></tr>
+      <tr><td>created_at</td><td>Date</td><td>default now</td><td>Registration timestamp</td></tr>
+    </tbody>
+  </table>
+
+  <div class="schema-title">Table 3.2: Collection &mdash; clubs</div>
+  <table>
+    <thead><tr><th>Column</th><th>Data Type</th><th>Key / Constraint</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>_id</td><td>ObjectId</td><td><strong>Primary Key</strong></td><td>Auto-generated club identifier</td></tr>
+      <tr><td>club_name</td><td>String</td><td><strong>Unique</strong>, required</td><td>Name of the club</td></tr>
+      <tr><td>category</td><td>String</td><td>required</td><td>e.g. Technical, Cultural, Literary</td></tr>
+      <tr><td>description</td><td>String</td><td>required</td><td>Club description shown in the directory</td></tr>
+      <tr><td>departments</td><td>[String]</td><td>default []</td><td>Eligible departments; empty list means all departments</td></tr>
+      <tr><td>executive_ids</td><td>[ObjectId] &rarr; users</td><td><strong>Foreign Key</strong></td><td>Executives who manage the club</td></tr>
+      <tr><td>created_at</td><td>Date</td><td>default now</td><td>Creation timestamp</td></tr>
+    </tbody>
+  </table>
+
+  <div class="schema-title">Table 3.3: Collection &mdash; memberships</div>
+  <table>
+    <thead><tr><th>Column</th><th>Data Type</th><th>Key / Constraint</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>_id</td><td>ObjectId</td><td><strong>Primary Key</strong></td><td>Auto-generated membership identifier</td></tr>
+      <tr><td>user_id</td><td>ObjectId &rarr; users</td><td><strong>Foreign Key</strong>, required</td><td>The applicant</td></tr>
+      <tr><td>club_id</td><td>ObjectId &rarr; clubs</td><td><strong>Foreign Key</strong>, required</td><td>The club applied to</td></tr>
+      <tr><td>status</td><td>String</td><td>enum: PENDING | APPROVED | REJECTED</td><td>Approval state, default PENDING</td></tr>
+      <tr><td>role</td><td>String</td><td>default &ldquo;General Member&rdquo;</td><td>Role inside the club</td></tr>
+      <tr><td>joined_date</td><td>Date</td><td>default now</td><td>Record creation date (set on approval)</td></tr>
+      <tr><td>(user_id + club_id)</td><td>&mdash;</td><td><strong>Compound Unique</strong></td><td>Prevents duplicate applications</td></tr>
+    </tbody>
+  </table>
+
+  <div class="schema-title">Table 3.4: Collection &mdash; events</div>
+  <table>
+    <thead><tr><th>Column</th><th>Data Type</th><th>Key / Constraint</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>_id</td><td>ObjectId</td><td><strong>Primary Key</strong></td><td>Auto-generated event identifier</td></tr>
+      <tr><td>club_id</td><td>ObjectId &rarr; clubs</td><td><strong>Foreign Key</strong>, required</td><td>Club hosting the event</td></tr>
+      <tr><td>title</td><td>String</td><td>required</td><td>Event name</td></tr>
+      <tr><td>date_time</td><td>Date</td><td>required</td><td>Schedule of the event</td></tr>
+      <tr><td>venue</td><td>String</td><td>required</td><td>Location of the event</td></tr>
+      <tr><td>capacity</td><td>Number</td><td>default 50</td><td>Maximum number of registrations</td></tr>
+      <tr><td>registration_records[]</td><td>[Subdocument]</td><td>default []</td><td>Embedded RSVP records (see Table 3.5)</td></tr>
+      <tr><td>created_at</td><td>Date</td><td>default now</td><td>Creation timestamp</td></tr>
+    </tbody>
+  </table>
+
+  <div class="schema-title">Table 3.5: Sub-document &mdash; events.registration_records[]</div>
+  <table>
+    <thead><tr><th>Column</th><th>Data Type</th><th>Key / Constraint</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>user_id</td><td>ObjectId &rarr; users</td><td><strong>Foreign Key</strong>, required</td><td>The registrant</td></tr>
+      <tr><td>registered_at</td><td>Date</td><td>default now</td><td>RSVP timestamp</td></tr>
+      <tr><td>attended_status</td><td>Boolean</td><td>default false</td><td>Attendance flag, set by an executive</td></tr>
+      <tr><td>role</td><td>String</td><td>optional</td><td>Participation role, e.g. &ldquo;Active Participant&rdquo;</td></tr>
+    </tbody>
+  </table>
+
+  <div class="schema-title">Table 3.6: Collection &mdash; notices</div>
+  <table>
+    <thead><tr><th>Column</th><th>Data Type</th><th>Key / Constraint</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>_id</td><td>ObjectId</td><td><strong>Primary Key</strong></td><td>Auto-generated notice identifier</td></tr>
+      <tr><td>club_id</td><td>ObjectId &rarr; clubs</td><td><strong>Foreign Key</strong>, required</td><td>Publishing club</td></tr>
+      <tr><td>title</td><td>String</td><td>required</td><td>Notice headline</td></tr>
+      <tr><td>content</td><td>String</td><td>required</td><td>Body text of the notice</td></tr>
+      <tr><td>is_member_only</td><td>Boolean</td><td>default false</td><td>Restricts visibility to club members</td></tr>
+      <tr><td>posted_by</td><td>ObjectId &rarr; users</td><td><strong>Foreign Key</strong>, required</td><td>Executive who authored the notice</td></tr>
+      <tr><td>created_at</td><td>Date</td><td>default now</td><td>Publication timestamp</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ============================ CHAPTER 4 ============================ -->
+<div class="chapter">
+  <h1>CHAPTER 4: IMPLEMENTATION</h1>
+
+  <h2>4.1 Technology Stack Description</h2>
+  <table>
+    <thead><tr><th>Layer</th><th>Technology</th><th>Purpose in this project</th></tr></thead>
+    <tbody>
+      <tr><td>Server runtime</td><td>Node.js 20+</td><td>JavaScript runtime; single language across client and server.</td></tr>
+      <tr><td>Web framework</td><td>Express 5</td><td>REST API routing, middleware (auth, rate limiting) and static serving.</td></tr>
+      <tr><td>Database</td><td>MongoDB Atlas + Mongoose 8</td><td>Document storage for users, clubs, memberships, events and notices with schema validation.</td></tr>
+      <tr><td>Authentication</td><td>jsonwebtoken + bcrypt</td><td>Stateless JWT sessions (7-day expiry) and salted password hashing.</td></tr>
+      <tr><td>PDF generation</td><td>pdfkit</td><td>Streams the participation-portfolio PDF from the server.</td></tr>
+      <tr><td>Styling</td><td>Tailwind CSS (vendored)</td><td>Utility-first responsive UI with no build step.</td></tr>
+      <tr><td>Client logic</td><td>Vanilla JavaScript (app.js)</td><td>Single shared script driving all eight pages via the body&rsquo;s data-page attribute.</td></tr>
+      <tr><td>UI components</td><td>Phosphor Icons, flatpickr</td><td>Icon set and themed date/time pickers, both served locally.</td></tr>
+      <tr><td>Charts</td><td>Chart.js 4</td><td>Attendance analytics charts on the executive dashboard.</td></tr>
+      <tr><td>Mobile packaging</td><td>Capacitor 9 / Android Studio</td><td>Wraps the same web assets into a native Android APK.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The backend is a small Express application in which every route except registration and
+    login sits behind the <code>requireAuth</code> middleware; executive operations are further
+    guarded by a shared <code>requireExecutive</code> helper that checks the caller&rsquo;s
+    role. The frontend is intentionally build-free: plain HTML pages share one JavaScript file,
+    and all libraries are vendored so the Android app works without internet access to a CDN.
+  </p>
+
+  <h2>4.2 UI Screenshots</h2>
+  <p>
+    The following screenshots were taken from the running application (Chrome browser against
+    the live API) and show the final output of the system.
+  </p>
+
+  <h3>4.2.1 Authentication Screens</h3>
+  <div class="figure"><img src="images/01-login.jpeg" alt="Login page" /></div>
+  <div class="caption">Figure 4.1: Login page &mdash; students and executives authenticate with e-mail and password.</div>
+
+  <div class="figure"><img src="images/02-register.jpeg" alt="Registration form" /></div>
+  <div class="caption">Figure 4.2: Registration form &mdash; new users sign up with university details and department.</div>
+
+  <h3>4.2.2 Executive Views</h3>
+  <div class="figure"><img src="images/03-clubs-exec.jpeg" alt="Club directory (executive)" /></div>
+  <div class="caption">Figure 4.3: Club directory in executive view, with management controls.</div>
+
+  <div class="figure"><img src="images/04-notices-exec.jpeg" alt="Notice board (executive)" /></div>
+  <div class="caption">Figure 4.4: Notice board with the executive&rsquo;s post/edit panel expanded.</div>
+
+  <div class="figure"><img src="images/05-events-exec.jpeg" alt="Events page (executive)" /></div>
+  <div class="caption">Figure 4.5: Events page listing club events with RSVP status and capacity.</div>
+
+  <div class="figure"><img src="images/06-events-attendance-panel.jpeg" alt="Attendance panel" /></div>
+  <div class="caption">Figure 4.6: Attendance panel &mdash; the executive can mark or undo any registrant.</div>
+
+  <div class="figure"><img src="images/07-attendance-exec.jpeg" alt="Attendance analytics (executive)" /></div>
+  <div class="caption">Figure 4.7: Attendance analytics dashboard with Chart.js club and timeline charts.</div>
+
+  <div class="figure"><img src="images/08-club-details-exec.jpeg" alt="Club details (executive)" /></div>
+  <div class="caption">Figure 4.8: Club details page with executive club-management controls.</div>
+
+  <div class="figure"><img src="images/09-approvals-exec.jpeg" alt="Approvals queue" /></div>
+  <div class="caption">Figure 4.9: Membership approvals queue &mdash; approve or reject pending applications.</div>
+
+  <div class="figure"><img src="images/10-users-exec.jpeg" alt="User management" /></div>
+  <div class="caption">Figure 4.10: User management &mdash; promote/demote roles and remove accounts.</div>
+
+  <h3>4.2.3 Student Views</h3>
+  <div class="figure"><img src="images/11-attendance-student.jpeg" alt="Student attendance record" /></div>
+  <div class="caption">Figure 4.11: Student&rsquo;s own attendance record with the PDF portfolio download.</div>
+
+  <div class="figure"><img src="images/12-notices-student.jpeg" alt="Notice board (student)" /></div>
+  <div class="caption">Figure 4.12: Notice board in student view &mdash; read-only, with no posting controls.</div>
+
+  <div class="figure"><img src="images/13-clubs-student.jpeg" alt="Club directory (student)" /></div>
+  <div class="caption">Figure 4.13: Club directory in student view with department eligibility and the Apply button.</div>
+
+  <h2>4.3 Key Code Snippets</h2>
+  <p>
+    Only the logic of the most important features is reproduced below: authentication
+    middleware, the login lockout, the client-side session wrapper, and attendance marking.
+  </p>
+
+  <div class="snippet">
+  <p class="snip-note">Snippet 1 &mdash; JWT verification middleware applied to every protected route
+  (<code>backend/utils/requireAuth.js</code>):</p>
+<pre>const jwt = require('jsonwebtoken');
+
+// Verifies the JWT on every API request except register/login.
+// Accepts the token from `Authorization: Bearer &lt;token&gt;` (normal API
+// calls) or `?token=&lt;token&gt;` (browser window.open links like the
+// PDF portfolio download).
+function requireAuth(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ')
+    ? header.slice(7)
+    : (req.query.token || null);
+  if (!token)
+    return res.status(401).json({ error: 'Authentication required. Please login again.' });
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    req.auth_user_id = payload.id;
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: 'Invalid or expired session. Please login again.' });
+  }
+}
+
+module.exports = requireAuth;</pre>
+  </div>
+
+  <div class="snippet">
+  <p class="snip-note">Snippet 2 &mdash; login with brute-force lockout
+  (<code>backend/routes/authRoutes.js</code>):</p>
+<pre>router.post('/login', authLimiter, async (req, res) =&gt; {
+  const { email, password } = req.body;
+  const user = await User.findOne({ email });
+  if (!user) return res.status(400).json({ error: 'Invalid credentials.' });
+
+  // Reject while the account is still locked (even a correct password)
+  if (user.locked_until &amp;&amp; user.locked_until &gt; new Date()) {
+    const mins = Math.ceil((user.locked_until - Date.now()) / 60000);
+    return res.status(429).json({ error: `Account locked. Try again in ${mins} minute(s).` });
+  }
+
+  const isMatch = await bcrypt.compare(password, user.password_hash);
+  if (!isMatch) {
+    user.failed_login_attempts = (user.failed_login_attempts || 0) + 1;
+    if (user.failed_login_attempts &gt;= MAX_FAILED_ATTEMPTS) {          // 10 wrong passwords
+      user.locked_until = new Date(Date.now() + LOCK_MINUTES * 60000); // lock 10 minutes
+      user.failed_login_attempts = 0;
+      await user.save();
+      return res.status(429).json({ error: '10 wrong passwords. Account locked for 10 minutes.' });
+    }
+    await user.save();
+    const left = MAX_FAILED_ATTEMPTS - user.failed_login_attempts;
+    return res.status(401).json({ error: `Invalid credentials. ${left} attempt(s) left.` });
+  }
+
+  // Success - clear previous failures, issue a 7-day JWT
+  user.failed_login_attempts = 0; user.locked_until = null;
+  await user.save();
+  const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  res.json({ token, user: { id: user._id, email: user.email, role: user.role } });
+});</pre>
+  </div>
+
+  <div class="snippet">
+  <p class="snip-note">Snippet 3 &mdash; client-side session wrapper that attaches the token and
+  handles expiry (<code>frontend/app.js</code>):</p>
+<pre>const _origFetch = window.fetch.bind(window);
+window.fetch = async (input, init = {}) =&gt; {
+  const token = localStorage.getItem("ucms_token");
+  if (token)
+    init.headers = { ...(init.headers || {}), Authorization: `Bearer ${token}` };
+  const res = await _origFetch(input, init);
+  const url = typeof input === "string" ? input : input.url;
+  // Expired/invalid session: clear it and return to the login page
+  if (res.status === 401 &amp;&amp; !url.includes("/auth/")) {
+    localStorage.removeItem("ucms_user");
+    localStorage.removeItem("ucms_token");
+    if (PAGE !== "auth") location.replace("index.html");
+  }
+  return res;
+};</pre>
+  </div>
+
+  <div class="snippet">
+  <p class="snip-note">Snippet 4 &mdash; executive marks the attendance of any registrant
+  (<code>backend/routes/eventRoutes.js</code>):</p>
+<pre>router.patch('/:id/attendance', async (req, res) =&gt; {
+  const { user_id, target_user_id, attended_status, role } = req.body;
+  if (!(await requireExecutive(user_id, res))) return;   // RBAC: executives only
+  const event = await Event.findById(req.params.id);
+  if (!event) return res.status(404).json({ error: 'Event not found' });
+
+  const target = target_user_id || user_id;             // mark self, or any registrant
+  const record = event.registration_records
+    .find((r) =&gt; r.user_id.toString() === target);
+  if (!record)
+    return res.status(404).json({ error: 'Registration record not found.' });
+
+  record.attended_status = attended_status;
+  if (role) record.role = role;
+  await event.save();
+  res.json({ message: 'Attendance updated!', event });
+});</pre>
+  </div>
+</div>
+
+<!-- ============================ CHAPTER 5 ============================ -->
+<div class="chapter">
+  <h1>CHAPTER 5: TESTING</h1>
+  <p>
+    Testing was performed against the live backend (Express + MongoDB Atlas) using an automated
+    Node.js test script that exercises the real HTTP API, plus manual browser testing of all
+    eight user-interface pages. Sixteen assertions were executed in total; the five most
+    important test cases are listed below.
+  </p>
+
+  <h2>5.1 Test Cases</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Test Case ID</th>
+        <th>Input Data</th>
+        <th>Expected Result</th>
+        <th>Actual Result</th>
+        <th>Status (Pass/Fail)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="c">TC-01</td>
+        <td><code>GET /api/clubs</code> with no Authorization header</td>
+        <td>HTTP 401 Unauthorized with error &ldquo;Authentication required&rdquo;</td>
+        <td>HTTP 401, <code>{"error":"Authentication required. Please login again."}</code></td>
+        <td class="c"><strong>PASS</strong></td>
+      </tr>
+      <tr>
+        <td class="c">TC-02</td>
+        <td><code>GET /api/events/:id/registrants</code> with a <strong>student&rsquo;s</strong> JWT</td>
+        <td>HTTP 403 Forbidden &mdash; students are not executives</td>
+        <td>HTTP 403 Forbidden</td>
+        <td class="c"><strong>PASS</strong></td>
+      </tr>
+      <tr>
+        <td class="c">TC-03</td>
+        <td><code>PATCH /api/events/:id/attendance</code> with executive JWT,
+            <code>target_user_id = &lt;student&gt;</code>, <code>attended_status = true</code></td>
+        <td>HTTP 200 and the student&rsquo;s registration record shows attended = true</td>
+        <td>HTTP 200; registrant list confirmed the student&rsquo;s record changed to attended = true</td>
+        <td class="c"><strong>PASS</strong></td>
+      </tr>
+      <tr>
+        <td class="c">TC-04</td>
+        <td>10 consecutive <code>POST /api/auth/login</code> attempts with a wrong password,
+            then an 11th attempt with the <strong>correct</strong> password</td>
+        <td>Attempts 1&ndash;10 fail with remaining-attempt messages; the 11th attempt is
+            rejected with HTTP 429 even though the password is correct</td>
+        <td>Attempts 1&ndash;10 &rarr; HTTP 400/401 with countdown; 11th (correct password)
+            &rarr; HTTP 429 &ldquo;Account locked&hellip;&rdquo;; account unlocks after 10 minutes</td>
+        <td class="c"><strong>PASS</strong></td>
+      </tr>
+      <tr>
+        <td class="c">TC-05</td>
+        <td><code>POST /api/clubs/apply</code> as a student of department <em>DEMO</em> to a
+            club whose <code>departments = [&quot;CSE&quot;]</code></td>
+        <td>HTTP 403 Forbidden &mdash; &ldquo;This club is restricted to CSE&hellip;&rdquo;</td>
+        <td>HTTP 403 with the message &ldquo;This club is restricted to: CSE. Your department
+            (DEMO) is not eligible.&rdquo;</td>
+        <td class="c"><strong>PASS</strong></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    In addition to the table above, the automated suite verified that the portfolio PDF is
+    served only with a valid token (<code>?token=</code>), that a student cannot delete or
+    re-role other accounts, and that deleting an executive cascades to their memberships and
+    posted notices &mdash; 16 of 16 assertions passed.
+  </p>
+</div>
+
+<!-- ============================ CHAPTER 6 ============================ -->
+<div class="chapter">
+  <h1>CHAPTER 6: CONCLUSION &amp; FUTURE SCOPE</h1>
+
+  <h2>6.1 Conclusion</h2>
+  <p>
+    This project successfully designed and implemented the University Club Management System
+    (UCHMS), a full-stack portal that replaces the manual, paper-based operation of university
+    clubs with a single authenticated system of record. The delivered software covers the whole
+    club lifecycle: secure registration and login with brute-force protection, a
+    department-aware club directory, an executive approval workflow for memberships,
+    role-restricted notice management, events with RSVP and capacity control, executive
+    attendance marking for any registrant, interactive attendance analytics, a PDF participation
+    portfolio and executive user management. Security is enforced on the server rather than the
+    interface &mdash; bcrypt password hashing, JWT verification on every protected route, and
+    role checks that return HTTP 403 to unauthorized callers &mdash; so the same API safely
+    serves the browser and the Android application. The system was verified with sixteen
+    automated API assertions and manual browser testing of all pages, all of which passed, and
+    it was packaged as a working Android APK. Overall, UCHMS demonstrates that a small,
+    well-structured MERN-style stack can remove the duplication, insecurity and reporting
+    gaps of manual club management.
+  </p>
+
+  <h2>6.2 Future Scope</h2>
+  <ul>
+    <li><strong>Notifications:</strong> e-mail, SMS and push notifications for new notices, event reminders and approval outcomes.</li>
+    <li><strong>QR-code / geofenced check-in:</strong> students scan a rotating QR code at the venue so attendance is captured without executive marking.</li>
+    <li><strong>Payments:</strong> an integrated payment gateway for paid events, workshops and club subscriptions.</li>
+    <li><strong>Identity verification:</strong> single sign-on against the university identity provider instead of self-registration.</li>
+    <li><strong>Multi-institution support:</strong> tenant-based deployment so several universities can share one installation.</li>
+    <li><strong>Discussion forums and chat:</strong> per-club threads and direct messaging inside the portal.</li>
+    <li><strong>Advanced reporting:</strong> exportable transcripts, semester-wise activity reports and an executive analytics API.</li>
+    <li><strong>Quality automation:</strong> a complete automated test suite wired into continuous integration, plus an iOS build of the mobile app.</li>
+  </ul>
+</div>
+
+<!-- ============================ REFERENCES ============================ -->
+<div class="chapter">
+  <h1>REFERENCES</h1>
+  <ol class="refs">
+    <li>Node.js Foundation, &ldquo;Node.js Documentation,&rdquo; https://nodejs.org/en/docs</li>
+    <li>Express.js, &ldquo;Express Guide,&rdquo; https://expressjs.com/guide/</li>
+    <li>Mongoose ODM, &ldquo;Mongoose Documentation,&rdquo; https://mongoosejs.com/docs/</li>
+    <li>MongoDB, &ldquo;MongoDB Manual,&rdquo; https://www.mongodb.com/docs/manual/</li>
+    <li>Auth0, &ldquo;Introduction to JSON Web Tokens,&rdquo; https://jwt.io/introduction</li>
+    <li>OWASP, &ldquo;JSON Web Token (JWT) Cheat Sheet,&rdquo; https://cheatsheetseries.owasp.org/</li>
+    <li>bcrypt, &ldquo;bcrypt for Node.js,&rdquo; https://www.npmjs.com/package/bcrypt</li>
+    <li>Tailwind CSS, &ldquo;Documentation,&rdquo; https://tailwindcss.com/docs</li>
+    <li>Chart.js, &ldquo;Documentation,&rdquo; https://www.chartjs.org/docs/</li>
+    <li>Capacitor, &ldquo;Capacitor Documentation,&rdquo; https://capacitorjs.com/docs</li>
+    <li>pdfkit, &ldquo;A JavaScript PDF generation library,&rdquo; https://pdfkit.org/</li>
+    <li>Phosphor Icons, &ldquo;Icon Library,&rdquo; https://phosphoricons.com/</li>
+    <li>flatpickr, &ldquo;JavaScript Date Picker,&rdquo; https://flatpickr.js.org/</li>
+  </ol>
+  <p class="end-note">&mdash; End of Report &mdash;</p>
+</div>
+
+</body>
+</html>
