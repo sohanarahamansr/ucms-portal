@@ -51,3 +51,10 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+// Compat shim: older Android Studio run configs invoke :app:testClasses,
+// which AGP 9 no longer provides on Android app modules. Remove this task
+// after updating Android Studio to a version that supports AGP 9.4.1.
+tasks.register('testClasses') {
+    dependsOn 'compileDebugUnitTestSources'
+}
