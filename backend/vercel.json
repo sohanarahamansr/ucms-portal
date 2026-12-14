@@ -1,9 +1,9 @@
 {
   "version": 2,
   "builds": [
-    { "src": "server.js", "use": "@vercel/node" }
+    { "src": "handler.js", "use": "@vercel/node" }
   ],
   "routes": [
-    { "src": "/(.*)", "destination": "/server.js" }
+    { "src": "/(.*)", "destination": "/handler.js" }
   ]
 }

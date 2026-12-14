@@ -1,4 +1,4 @@
-const API_URL = "http://192.168.0.44:5000/api";
+const API_URL = "https://ucms-portal.onrender.com/api";
 let currentUser = JSON.parse(localStorage.getItem("ucms_user")) || null;
 
 // Current page — set via <body data-page="..."> in each HTML file
