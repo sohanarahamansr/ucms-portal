@@ -69,7 +69,7 @@ app.get('/', (req, res) => {
 <body>
   <div class="card">
     <h1>UCMS API Server</h1>
-    <div class="status">Running &amp; connected to MongoDB Atlas</div>
+    <div class="status">${mongoose.connection.readyState === 1 ? 'Running &amp; connected to MongoDB Atlas' : 'Running — MongoDB not connected yet, retrying in background'}</div>
     <p>The backend is alive. The portal frontend runs separately — open <strong>frontend/</strong> with VS Code Live Server.</p>
     <ul>
       <li>POST <span>/api/auth</span>/register · /login</li>
@@ -83,19 +83,61 @@ app.get('/', (req, res) => {
 </html>`);
 });
 
-mongoose.connect(process.env.MONGO_URI)
-  .then(async () => {
-    console.log('Connected to MongoDB Atlas (ucms_db)');
-    await seedClubs();
-    console.log('5 Core Clubs verified/seeded');
-    // On Vercel the platform invokes the exported app directly (see vercel.json);
-    // only bind a port when running locally with `node server.js`.
-    if (!process.env.VERCEL) {
-      const PORT = process.env.PORT || 5000;
-      app.listen(PORT, '0.0.0.0', () => console.log(`Server running on http://192.168.0.44:${PORT}`));
+// Health check — 200 only once MongoDB is connected, so Render/uptime
+// monitors can tell "port open but DB down" apart from a dead process.
+app.get('/health', (req, res) => {
+  const dbConnected = mongoose.connection.readyState === 1;
+  res.status(dbConnected ? 200 : 503).json({
+    status: dbConnected ? 'ok' : 'degraded',
+    db: dbConnected ? 'connected' : 'disconnected',
+    uptime: Math.floor(process.uptime()),
+  });
+});
+
+const isVercel = !!process.env.VERCEL;
+
+async function connectDB() {
+  if (!process.env.MONGO_URI) {
+    console.error('MONGO_URI is not set — set it in the host dashboard env vars (Render/Vercel) or backend/.env locally.');
+    return;
+  }
+  let attempt = 0;
+  while (true) {
+    attempt++;
+    try {
+      // Short selection timeout so a paused/electing Atlas cluster fails
+      // fast and we retry, instead of hanging ~30s per attempt.
+      await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
+      console.log(`Connected to MongoDB Atlas (ucms_db)${attempt > 1 ? ` after ${attempt} attempts` : ''}`);
+      try {
+        await seedClubs();
+        console.log('5 Core Clubs verified/seeded');
+      } catch (seedErr) {
+        console.error('Club seeding failed (non-fatal):', seedErr.message);
+      }
+      return;
+    } catch (err) {
+      console.error(`MongoDB connection attempt ${attempt} failed: ${err.message}`);
+      if (isVercel) return;
+      console.error('Retrying in 5s... (if this persists: resume the Atlas cluster if paused, and allow 0.0.0.0/0 in Atlas Network Access)');
+      await new Promise((resolve) => setTimeout(resolve, 5000));
     }
-  })
-  .catch((err) => console.error('MongoDB connection error:', err));
+  }
+}
+
+mongoose.connection.on('disconnected', () => console.error('MongoDB disconnected — Mongoose will auto-reconnect'));
+mongoose.connection.on('reconnected', () => console.log('MongoDB reconnected'));
+
+// Bind the port IMMEDIATELY, independent of MongoDB. Previously listen()
+// only ran after a successful connect, so any Atlas outage (e.g.
+// ReplicaSetNoPrimary from a paused cluster) meant no port was ever bound
+// and Render killed the deploy with "No open ports detected".
+// On Vercel the platform invokes the exported app directly (see vercel.json).
+if (!isVercel) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT} (LAN: http://192.168.0.44:${PORT})`));
+}
+connectDB();
 
 // Serverless entry: vercel.json routes every request to this file.
 module.exports = app;
