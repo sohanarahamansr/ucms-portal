@@ -88,7 +88,14 @@ mongoose.connect(process.env.MONGO_URI)
     console.log('Connected to MongoDB Atlas (ucms_db)');
     await seedClubs();
     console.log('5 Core Clubs verified/seeded');
-    const PORT = process.env.PORT || 5000;
-   app.listen(PORT, '0.0.0.0', () => console.log(`Server running on http://192.168.0.44:${PORT}`));
+    // On Vercel the platform invokes the exported app directly (see vercel.json);
+    // only bind a port when running locally with `node server.js`.
+    if (!process.env.VERCEL) {
+      const PORT = process.env.PORT || 5000;
+      app.listen(PORT, '0.0.0.0', () => console.log(`Server running on http://192.168.0.44:${PORT}`));
+    }
   })
   .catch((err) => console.error('MongoDB connection error:', err));
+
+// Serverless entry: vercel.json routes every request to this file.
+module.exports = app;
