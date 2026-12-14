@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
@@ -11,6 +11,10 @@ const userRoutes = require('./routes/userRoutes');
 const requireAuth = require('./utils/requireAuth');
 
 const app = express();
+// Render/Vercel sit behind one proxy hop that sets X-Forwarded-For. Without
+// this, express-rate-limit throws ERR_ERL_UNEXPECTED_X_FORWARDED_FOR on every
+// auth request and buckets all users under the proxy's IP instead of theirs.
+app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json());
 
@@ -83,6 +87,8 @@ app.get('/', (req, res) => {
 </html>`);
 });
 
+app.get('/favicon.ico', (req, res) => res.status(204).end());
+
 // Health check — 200 only once MongoDB is connected, so Render/uptime
 // monitors can tell "port open but DB down" apart from a dead process.
 app.get('/health', (req, res) => {
@@ -135,7 +141,7 @@ mongoose.connection.on('reconnected', () => console.log('MongoDB reconnected'));
 // On Vercel the platform invokes the exported app directly (see vercel.json).
 if (!isVercel) {
   const PORT = process.env.PORT || 5000;
-  app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT} (LAN: http://192.168.0.44:${PORT})`));
+  app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT} (${process.env.RENDER_EXTERNAL_URL || `LAN: http://192.168.0.44:${PORT}`})`));
 }
 connectDB();
 
