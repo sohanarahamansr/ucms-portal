@@ -9,6 +9,24 @@ function isExecutive() {
   return currentUser && currentUser.role === "executive";
 }
 
+// ================= JWT: attach token to every API call =================
+// Wraps window.fetch so all existing fetch() calls automatically send
+// `Authorization: Bearer <token>`; a 401 (expired/invalid session) kicks the
+// user back to the login page.
+const _origFetch = window.fetch.bind(window);
+window.fetch = async (input, init = {}) => {
+  const token = localStorage.getItem("ucms_token");
+  if (token) init.headers = { ...(init.headers || {}), Authorization: `Bearer ${token}` };
+  const res = await _origFetch(input, init);
+  const url = typeof input === "string" ? input : input.url;
+  if (res.status === 401 && !url.includes("/auth/")) {
+    localStorage.removeItem("ucms_user");
+    localStorage.removeItem("ucms_token");
+    if (PAGE !== "auth") location.replace("index.html");
+  }
+  return res;
+};
+
 // ================= Toast system (replaces all alert()) =================
 const TOAST_ICONS = {
   success: "ph-check-circle",
@@ -109,11 +127,13 @@ function toggleNav() {
 
 function logout() {
   localStorage.removeItem("ucms_user");
+  localStorage.removeItem("ucms_token");
   location.href = "index.html";
 }
 
 function downloadPDF() {
-  window.open(`${API_URL}/events/portfolio/${currentUser.id}`, "_blank");
+  const token = localStorage.getItem("ucms_token") || "";
+  window.open(`${API_URL}/events/portfolio/${currentUser.id}?token=${token}`, "_blank");
 }
 
 // ================= Auth (index.html) =================
@@ -186,6 +206,7 @@ if (loginForm) loginForm.onsubmit = async (e) => {
   if (res.ok) {
     currentUser = data.user;
     localStorage.setItem("ucms_user", JSON.stringify(currentUser));
+    localStorage.setItem("ucms_token", data.token);
     showToast(`Welcome back, ${data.user.full_name}!`, "success");
     setTimeout(() => (location.href = "clubs.html"), 400);
   } else {
@@ -367,19 +388,24 @@ async function loadEvents() {
     : events.map(ev => {
       const myRec = ev.registration_records.find(r => r.user_id === currentUser.id);
       return `
-        <div class="border p-4 rounded-lg flex flex-wrap justify-between items-center gap-3">
-          <div>
-            <span class="text-xs font-bold text-indigo-600 flex items-center gap-1"><i class="ph ph-buildings"></i> ${ev.club_id.club_name}</span>
-            <h4 class="font-bold flex items-center gap-2"><i class="ph ph-ticket"></i> ${ev.title}</h4>
-            <p class="text-xs text-slate-600"><i class="ph ph-clock"></i> ${new Date(ev.date_time).toLocaleString()} • <i class="ph ph-map-pin"></i> Venue: ${ev.venue} • Registered: ${ev.registration_records.length}/${ev.capacity}</p>
+        <div class="border p-4 rounded-lg">
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <span class="text-xs font-bold text-indigo-600 flex items-center gap-1"><i class="ph ph-buildings"></i> ${ev.club_id.club_name}</span>
+              <h4 class="font-bold flex items-center gap-2"><i class="ph ph-ticket"></i> ${ev.title}</h4>
+              <p class="text-xs text-slate-600"><i class="ph ph-clock"></i> ${new Date(ev.date_time).toLocaleString()} • <i class="ph ph-map-pin"></i> Venue: ${ev.venue} • Registered: ${ev.registration_records.length}/${ev.capacity}</p>
+            </div>
+            <div class="space-x-2">
+              ${!myRec
+                ? `<button onclick="rsvpEvent('${ev._id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded text-xs flex items-center gap-1.5 inline-flex"><i class="ph ph-ticket"></i> Register / RSVP</button>`
+                : `<span class="text-xs font-semibold text-emerald-700 flex items-center gap-1 inline-flex"><i class="ph ${myRec.attended_status ? 'ph-check-circle' : 'ph-clock'}"></i> Registered (${myRec.attended_status ? 'Attended' : 'Pending Check-in'})</span>`
+              }
+              ${isExecutive()
+                ? `<button onclick="toggleAttPanel('${ev._id}')" class="bg-slate-700 hover:bg-slate-800 text-white px-3 py-1.5 rounded text-xs flex items-center gap-1.5 inline-flex"><i class="ph ph-list-checks"></i> Mark Attendance</button>`
+                : ''}
+            </div>
           </div>
-          <div class="space-x-2">
-            ${!myRec
-              ? `<button onclick="rsvpEvent('${ev._id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded text-xs flex items-center gap-1.5 inline-flex"><i class="ph ph-ticket"></i> Register / RSVP</button>`
-              : `<span class="text-xs font-semibold text-emerald-700 flex items-center gap-1 inline-flex"><i class="ph ${myRec.attended_status ? 'ph-check-circle' : 'ph-clock'}"></i> Registered (${myRec.attended_status ? 'Attended' : 'Pending Check-in'})</span>
-                 ${isExecutive() && !myRec.attended_status ? `<button onclick="markAttended('${ev._id}')" class="bg-slate-700 hover:bg-slate-800 text-white px-2.5 py-1 rounded text-xs flex items-center gap-1 inline-flex"><i class="ph ph-check"></i> Exec: Mark Attended</button>` : ''}`
-            }
-          </div>
+          <div id="att-panel-${ev._id}" class="hidden mt-3 border-t pt-3 space-y-2"></div>
         </div>`;
     }).join("");
 }
@@ -421,15 +447,63 @@ async function rsvpEvent(id) {
   loadEvents();
 }
 
-async function markAttended(id) {
-  const res = await fetch(`${API_URL}/events/${id}/attendance`, {
+// Executive attendance panel: list registrants and mark/unmark any of them
+async function toggleAttPanel(eventId) {
+  const panel = document.getElementById(`att-panel-${eventId}`);
+  if (!panel) return;
+  if (!panel.classList.contains("hidden")) {
+    panel.classList.add("hidden");
+    return;
+  }
+  panel.classList.remove("hidden");
+  if (panel.dataset.loaded !== "1") await loadAttPanel(eventId);
+}
+
+async function loadAttPanel(eventId) {
+  const panel = document.getElementById(`att-panel-${eventId}`);
+  if (!panel) return;
+  const res = await fetch(`${API_URL}/events/${eventId}/registrants?user_id=${currentUser.id}`);
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    showToast(data.error || "Failed to load registrants.", "error");
+    return;
+  }
+  const regs = await res.json();
+  panel.dataset.loaded = "1";
+  panel.innerHTML = `
+    <p class="text-xs font-bold uppercase tracking-wide text-slate-400 flex items-center gap-1"><i class="ph ph-list-checks"></i> Attendance List (${regs.length} registered)</p>
+    ${regs.length === 0
+      ? `<p class="text-sm text-slate-500">No registrations yet.</p>`
+      : regs.map(r => `
+      <div class="flex flex-wrap justify-between items-center gap-2 border p-2 rounded bg-slate-50">
+        <span class="text-sm flex items-center gap-2"><i class="ph ph-student"></i> <strong>${r.full_name}</strong> <span class="text-xs text-slate-500">${r.student_id} • ${r.department}</span></span>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold px-2 py-0.5 rounded ${r.attended_status ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}"><i class="ph ${r.attended_status ? 'ph-check-circle' : 'ph-clock'}"></i> ${r.attended_status ? 'Attended' : 'Not marked'}</span>
+          <button onclick="setAttendance('${eventId}', '${r.user_id}', ${!r.attended_status})" class="${r.attended_status ? 'bg-slate-400 hover:bg-slate-500' : 'bg-emerald-600 hover:bg-emerald-700'} text-white px-2.5 py-1 rounded text-xs flex items-center gap-1"><i class="ph ${r.attended_status ? 'ph-arrow-counter-clockwise' : 'ph-check'}"></i> ${r.attended_status ? 'Undo' : 'Mark'}</button>
+        </div>
+      </div>`).join("")}`;
+}
+
+async function setAttendance(eventId, targetUserId, attended) {
+  const res = await fetch(`${API_URL}/events/${eventId}/attendance`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ user_id: currentUser.id, attended_status: true, role: "Active Participant" })
+    body: JSON.stringify({
+      user_id: currentUser.id,
+      target_user_id: targetUserId,
+      attended_status: attended,
+      role: attended ? "Active Participant" : "Attendee"
+    })
   });
   const data = await res.json();
-  showToast(res.ok ? "Attendance marked." : data.error, res.ok ? "success" : "error");
-  loadEvents();
+  if (res.ok) {
+    showToast(attended ? "Attendance marked." : "Attendance undone.", "success");
+    const panel = document.getElementById(`att-panel-${eventId}`);
+    if (panel) panel.dataset.loaded = "";
+    await loadAttPanel(eventId);
+  } else {
+    showToast(data.error, "error");
+  }
 }
 
 // ================= Executive: Club Details (add & edit) =================

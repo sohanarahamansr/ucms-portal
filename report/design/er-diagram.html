@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>ER Diagram — UCMS</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, 'Times New Roman', serif; background: #fff; }
+  .canvas { position: relative; width: 1200px; height: 800px; margin: 0 auto; }
+  .title { position: absolute; top: 14px; width: 100%; text-align: center; font-size: 22px; font-weight: bold; color: #1e293b; }
+  .subtitle { position: absolute; top: 44px; width: 100%; text-align: center; font-size: 13px; color: #64748b; }
+  .ent { position: absolute; width: 250px; background: #fff; border: 2.5px solid #4f46e5; border-radius: 8px; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,.12); }
+  .ent h4 { background: #4f46e5; color: #fff; font-size: 15px; text-align: center; padding: 6px; letter-spacing: .5px; }
+  .ent .r { display: flex; justify-content: space-between; padding: 3px 9px; font-size: 12.5px; font-family: Consolas, monospace; border-bottom: 1px solid #e2e8f0; color: #334155; }
+  .ent .r:last-child { border-bottom: none; }
+  .ent .r .tag { font-size: 10.5px; font-weight: bold; margin-left: 8px; }
+  .pk { color: #b45309; } .fk { color: #0369a1; } .uq { color: #7c3aed; }
+  .r .name.pkname { text-decoration: underline; font-weight: bold; color: #92400e; }
+  .legend { position: absolute; bottom: 8px; left: 30px; font-size: 12px; color: #475569; display: flex; gap: 18px; }
+  .legend b { font-family: Consolas, monospace; }
+  svg.links { position: absolute; inset: 0; pointer-events: none; }
+  .lbl { font: bold 13px Georgia, serif; fill: #1e293b; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="title">Figure 3.3: Entity-Relationship Diagram — UCMS Database</div>
+  <div class="subtitle">MongoDB (Mongoose) collections: User, Membership, Club, Event, Notice</div>
+
+  <svg class="links" width="1200" height="800">
+    <defs>
+      <marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+        <path d="M0,0 L9,4.5 L0,9 z" fill="#334155"/>
+      </marker>
+    </defs>
+    <!-- User -> Membership -->
+    <line x1="280" y1="330" x2="463" y2="152" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+    <text class="lbl" x="300" y="322">1</text><text class="lbl" x="435" y="168">N</text>
+    <!-- Club -> Membership -->
+    <line x1="900" y1="112" x2="727" y2="140" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+    <text class="lbl" x="878" y="106">1</text><text class="lbl" x="740" y="132">N</text>
+    <!-- Club -> Event -->
+    <line x1="900" y1="165" x2="727" y2="535" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+    <text class="lbl" x="876" y="176">1</text><text class="lbl" x="742" y="524">N</text>
+    <!-- Club -> Notice -->
+    <line x1="1025" y1="195" x2="1025" y2="533" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+    <text class="lbl" x="1035" y="220">1</text><text class="lbl" x="1035" y="522">N</text>
+    <!-- User -> Event (registers, embedded records) -->
+    <polyline points="155,493 155,575 463,575" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+    <text class="lbl" x="165" y="515">1</text><text class="lbl" x="435" y="568">N</text>
+    <!-- User -> Notice (posted_by) -->
+    <polyline points="232,493 232,705 893,705" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+    <text class="lbl" x="242" y="515">1</text><text class="lbl" x="866" y="698">N</text>
+  </svg>
+
+  <!-- USER -->
+  <div class="ent" style="left:30px; top:240px;">
+    <h4>USER</h4>
+    <div class="r"><span class="name pkname">_id</span><span class="tag pk">PK</span></div>
+    <div class="r"><span>student_id</span><span class="tag uq">UQ</span></div>
+    <div class="r"><span>full_name</span></div>
+    <div class="r"><span>email</span><span class="tag uq">UQ</span></div>
+    <div class="r"><span>password_hash</span></div>
+    <div class="r"><span>department</span></div>
+    <div class="r"><span>role</span></div>
+    <div class="r"><span>failed_login_attempts</span></div>
+    <div class="r"><span>locked_until</span></div>
+    <div class="r"><span>created_at</span></div>
+  </div>
+
+  <!-- MEMBERSHIP -->
+  <div class="ent" style="left:470px; top:50px;">
+    <h4>MEMBERSHIP</h4>
+    <div class="r"><span class="name pkname">_id</span><span class="tag pk">PK</span></div>
+    <div class="r"><span>user_id</span><span class="tag fk">FK → User</span></div>
+    <div class="r"><span>club_id</span><span class="tag fk">FK → Club</span></div>
+    <div class="r"><span>status</span></div>
+    <div class="r"><span>role</span></div>
+    <div class="r"><span>joined_date</span></div>
+  </div>
+
+  <!-- CLUB -->
+  <div class="ent" style="left:900px; top:30px;">
+    <h4>CLUB</h4>
+    <div class="r"><span class="name pkname">_id</span><span class="tag pk">PK</span></div>
+    <div class="r"><span>club_name</span><span class="tag uq">UQ</span></div>
+    <div class="r"><span>category</span></div>
+    <div class="r"><span>description</span></div>
+    <div class="r"><span>departments[]</span></div>
+    <div class="r"><span>executive_ids[]</span><span class="tag fk">FK → User</span></div>
+  </div>
+
+  <!-- EVENT -->
+  <div class="ent" style="left:470px; top:480px;">
+    <h4>EVENT</h4>
+    <div class="r"><span class="name pkname">_id</span><span class="tag pk">PK</span></div>
+    <div class="r"><span>club_id</span><span class="tag fk">FK → Club</span></div>
+    <div class="r"><span>title</span></div>
+    <div class="r"><span>date_time</span></div>
+    <div class="r"><span>venue</span></div>
+    <div class="r"><span>capacity</span></div>
+    <div class="r"><span>registration_records[]</span></div>
+  </div>
+
+  <!-- NOTICE -->
+  <div class="ent" style="left:900px; top:540px;">
+    <h4>NOTICE</h4>
+    <div class="r"><span class="name pkname">_id</span><span class="tag pk">PK</span></div>
+    <div class="r"><span>club_id</span><span class="tag fk">FK → Club</span></div>
+    <div class="r"><span>title</span></div>
+    <div class="r"><span>content</span></div>
+    <div class="r"><span>is_member_only</span></div>
+    <div class="r"><span>posted_by</span><span class="tag fk">FK → User</span></div>
+    <div class="r"><span>created_at</span></div>
+  </div>
+
+  <div class="legend">
+    <span><b class="pk">PK</b> Primary Key</span>
+    <span><b class="fk">FK</b> Foreign Key (ObjectId ref)</span>
+    <span><b class="uq">UQ</b> Unique</span>
+    <span>1 : N = one-to-many relationship</span>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Use Case Diagram — UCMS</title>
+<style>
+  * { margin: 0; padding: 0; }
+  body { font-family: Georgia, 'Times New Roman', serif; background: #fff; }
+  svg { display: block; margin: 0 auto; }
+  .uc { font: 13px Georgia, serif; fill: #1e293b; text-anchor: middle; }
+  .actorlbl { font: bold 15px Georgia, serif; fill: #1e293b; text-anchor: middle; }
+  .syslbl { font: bold 16px Georgia, serif; fill: #4f46e5; text-anchor: middle; }
+  .figtitle { font: bold 21px Georgia, serif; fill: #1e293b; text-anchor: middle; }
+</style>
+</head>
+<body>
+<svg width="1200" height="820" viewBox="0 0 1200 820">
+  <text class="figtitle" x="600" y="34">Figure 3.1: Use Case Diagram — UCMS Portal</text>
+
+  <!-- System boundary -->
+  <rect x="260" y="60" width="680" height="730" rx="14" fill="#f8fafc" stroke="#4f46e5" stroke-width="2.5" stroke-dasharray="8 5"/>
+  <text class="syslbl" x="600" y="88">UCMS Portal (System Boundary)</text>
+
+  <!-- connection lines (drawn first, ellipses on top) -->
+  <g stroke="#64748b" stroke-width="1.6" fill="none">
+    <!-- Student actor (140,380) -->
+    <line x1="140" y1="375" x2="410" y2="135"/>
+    <line x1="140" y1="375" x2="410" y2="215"/>
+    <line x1="140" y1="375" x2="410" y2="295"/>
+    <line x1="140" y1="375" x2="410" y2="375"/>
+    <line x1="140" y1="375" x2="410" y2="455"/>
+    <line x1="140" y1="375" x2="410" y2="535"/>
+    <line x1="140" y1="375" x2="615" y2="215"/>
+    <line x1="140" y1="375" x2="615" y2="615"/>
+    <!-- Executive actor (1060,380) -->
+    <line x1="1060" y1="375" x2="820" y2="135"/>
+    <line x1="1060" y1="375" x2="820" y2="215"/>
+    <line x1="1060" y1="375" x2="820" y2="295"/>
+    <line x1="1060" y1="375" x2="820" y2="375"/>
+    <line x1="1060" y1="375" x2="820" y2="455"/>
+    <line x1="1060" y1="375" x2="820" y2="535"/>
+    <line x1="1060" y1="375" x2="615" y2="215"/>
+    <line x1="1060" y1="375" x2="615" y2="615"/>
+  </g>
+
+  <!-- Student stick figure -->
+  <g stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round">
+    <circle cx="140" cy="330" r="18" fill="#fff"/>
+    <line x1="140" y1="348" x2="140" y2="415"/>
+    <line x1="108" y1="372" x2="172" y2="372"/>
+    <line x1="140" y1="415" x2="114" y2="460"/>
+    <line x1="140" y1="415" x2="166" y2="460"/>
+  </g>
+  <text class="actorlbl" x="140" y="490">Student</text>
+
+  <!-- Executive stick figure -->
+  <g stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round">
+    <circle cx="1060" cy="330" r="18" fill="#fff"/>
+    <line x1="1060" y1="348" x2="1060" y2="415"/>
+    <line x1="1028" y1="372" x2="1092" y2="372"/>
+    <line x1="1060" y1="415" x2="1034" y2="460"/>
+    <line x1="1060" y1="415" x2="1086" y2="460"/>
+  </g>
+  <text class="actorlbl" x="1060" y="490">Executive</text>
+
+  <!-- Use case ellipses -->
+  <g fill="#ffffff" stroke="#4f46e5" stroke-width="2.2">
+    <ellipse cx="410" cy="135" rx="97" ry="33"/>
+    <ellipse cx="410" cy="215" rx="97" ry="33"/>
+    <ellipse cx="410" cy="295" rx="97" ry="33"/>
+    <ellipse cx="410" cy="375" rx="97" ry="33"/>
+    <ellipse cx="410" cy="455" rx="97" ry="33"/>
+    <ellipse cx="410" cy="535" rx="97" ry="33"/>
+    <ellipse cx="615" cy="215" rx="97" ry="33"/>
+    <ellipse cx="615" cy="615" rx="97" ry="33"/>
+    <ellipse cx="820" cy="135" rx="97" ry="33"/>
+    <ellipse cx="820" cy="215" rx="97" ry="33"/>
+    <ellipse cx="820" cy="295" rx="97" ry="33"/>
+    <ellipse cx="820" cy="375" rx="97" ry="33"/>
+    <ellipse cx="820" cy="455" rx="97" ry="33"/>
+    <ellipse cx="820" cy="535" rx="97" ry="33"/>
+  </g>
+
+  <g class="uc">
+    <text x="410" y="140">Register</text>
+    <text x="410" y="220">Browse Clubs &amp; Notices</text>
+    <text x="410" y="300">Apply for Membership</text>
+    <text x="410" y="380">RSVP for Events</text>
+    <text x="410" y="460">View My Attendance</text>
+    <text x="410" y="540">Download PDF Portfolio</text>
+    <text x="615" y="220">Login</text>
+    <text x="615" y="620">View Attendance Tracker</text>
+    <text x="820" y="140">Create / Edit Club</text>
+    <text x="820" y="220">Post / Edit Notices</text>
+    <text x="820" y="300">Create Events</text>
+    <text x="820" y="380">Review Approvals</text>
+    <text x="820" y="460">Mark Attendance</text>
+    <text x="820" y="540">Manage Users</text>
+  </g>
+
+  <!-- legend -->
+  <g font-family="Georgia, serif" font-size="12.5" fill="#475569">
+    <text x="270" y="775">• Login and Attendance Tracker are shared use cases (both actors).</text>
+    <text x="270" y="795">• Executive use cases are guarded server-side by the requireExecutive role check.</text>
+  </g>
+</svg>
+</body>
+</html>

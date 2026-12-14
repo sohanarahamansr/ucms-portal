@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Activity Diagram — Login</title>
+<style>
+  * { margin: 0; padding: 0; }
+  body { font-family: Georgia, 'Times New Roman', serif; background: #fff; }
+  svg { display: block; margin: 0 auto; }
+  .t { font: 13.5px Georgia, serif; fill: #1e293b; text-anchor: middle; }
+  .d { font: bold 13px Georgia, serif; fill: #7c2d12; text-anchor: middle; }
+  .figtitle { font: bold 21px Georgia, serif; fill: #1e293b; text-anchor: middle; }
+  .note { font: italic 12px Georgia, serif; fill: #64748b; }
+</style>
+</head>
+<body>
+<svg width="900" height="1050" viewBox="0 0 900 1050">
+  <text class="figtitle" x="450" y="36">Figure 3.2a: Activity Flow — Student Login (with lockout)</text>
+
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+  </defs>
+
+  <!-- connectors -->
+  <g stroke="#334155" stroke-width="2" fill="none" marker-end="url(#a)">
+    <line x1="450" y1="80" x2="450" y2="112"/>
+    <line x1="450" y1="172" x2="450" y2="207"/>
+    <line x1="450" y1="273" x2="450" y2="307"/>
+    <line x1="450" y1="373" x2="450" y2="407"/>
+    <line x1="450" y1="473" x2="450" y2="507"/>
+    <line x1="450" y1="573" x2="450" y2="607"/>
+    <line x1="450" y1="673" x2="450" y2="707"/>
+    <line x1="450" y1="773" x2="450" y2="812"/>
+    <!-- No branch: exists? -->
+    <line x1="345" y1="240" x2="230" y2="240"/>
+    <!-- locked? yes -->
+    <line x1="555" y1="340" x2="700" y2="340"/>
+    <!-- match? no -->
+    <line x1="345" y1="440" x2="230" y2="440"/>
+    <!-- attempts >=10 yes -->
+    <line x1="555" y1="540" x2="700" y2="540"/>
+    <!-- attempts <10 no -> loop back -->
+    <polyline points="230,540 130,540 130,440 337,440" marker-end="url(#a)"/>
+    <!-- wrong password loop back to attempts counter? counter is below; loop from attempts<10 to enter creds -->
+    <polyline points="230,440 90,440 90,140 442,140" marker-end="url(#a)"/>
+  </g>
+  <text class="t" x="385" y="232" font-weight="bold">No</text>
+  <text class="t" x="618" y="332" font-weight="bold">Yes</text>
+  <text class="t" x="385" y="432" font-weight="bold">No</text>
+  <text class="t" x="618" y="532" font-weight="bold">Yes</text>
+  <text class="t" x="300" y="532" font-weight="bold">No (&lt;10)</text>
+
+  <!-- terminal nodes -->
+  <rect x="140" y="195" width="180" height="52" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+  <text class="t" x="230" y="225">"Invalid credentials"</text>
+  <text class="t" x="230" y="242" font-size="12">(400 / 401 + toast)</text>
+
+  <rect x="700" y="310" width="170" height="62" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+  <text class="t" x="785" y="335">Account locked</text>
+  <text class="t" x="785" y="353" font-size="12">429 — reject even</text>
+  <text class="t" x="785" y="368" font-size="12">correct password</text>
+
+  <rect x="700" y="510" width="170" height="62" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+  <text class="t" x="785" y="535">Lock account</text>
+  <text class="t" x="785" y="553" font-size="12">10 minutes,</text>
+  <text class="t" x="785" y="568" font-size="12">counter reset</text>
+
+  <rect x="355" y="890" width="190" height="46" rx="23" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+  <text class="t" x="450" y="918" font-weight="bold">End — Dashboard</text>
+
+  <!-- process boxes -->
+  <g>
+    <rect x="355" y="50" width="190" height="60" rx="30" fill="#4f46e5"/>
+    <text class="t" x="450" y="85" fill="#fff" font-weight="bold">Start — Login page</text>
+
+    <rect x="355" y="115" width="190" height="56" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+    <text class="t" x="450" y="140">Enter email</text>
+    <text class="t" x="450" y="158">&amp; password</text>
+
+    <rect x="355" y="210" width="190" height="62" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+    <text class="t" x="450" y="237">Does email exist</text>
+    <text class="t" x="450" y="255">in database?</text>
+
+    <rect x="355" y="310" width="190" height="62" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+    <text class="t" x="450" y="337">Is account</text>
+    <text class="t" x="450" y="355">currently locked?</text>
+
+    <rect x="355" y="410" width="190" height="62" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+    <text class="t" x="450" y="437">Does password</text>
+    <text class="t" x="450" y="455">match hash?</text>
+
+    <rect x="355" y="510" width="190" height="62" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+    <text class="t" x="450" y="537">Increment failed</text>
+    <text class="t" x="450" y="555">attempts ≥ 10?</text>
+
+    <rect x="355" y="610" width="190" height="62" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+    <text class="t" x="450" y="637">Show remaining</text>
+    <text class="t" x="450" y="655">attempts (toast)</text>
+
+    <rect x="355" y="710" width="190" height="62" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+    <text class="t" x="450" y="737">Clear failure</text>
+    <text class="t" x="450" y="755">counters</text>
+
+    <rect x="355" y="815" width="190" height="76" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+    <text class="t" x="450" y="843" font-weight="bold">Issue JWT</text>
+    <text class="t" x="450" y="862" font-size="12">(expires 7d) + store</text>
+    <text class="t" x="450" y="879" font-size="12">session in localStorage</text>
+  </g>
+
+  <text class="note" x="60" y="1020">Backend: POST /api/auth/login — rate-limited (100 req/15 min/IP) + per-account lockout after 10 wrong passwords.</text>
+</svg>
+</body>
+</html>

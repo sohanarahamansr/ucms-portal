@@ -4,7 +4,7 @@ UCHMS — university club management portal. Two independent apps, no monorepo t
 
 ## Layout
 
-- `backend/` — Express 5 + Mongoose API (CommonJS). Entry: `backend/server.js`. Routes in `backend/routes/` mounted at `/api/auth`, `/api/clubs`, `/api/events`, `/api/users`; schemas in `backend/models/` (Club, Event, Membership, Notice, User). Shared executive-role guard in `backend/utils/requireExecutive.js` (no auth middleware — write endpoints take `user_id` in body/query and verify `role === 'executive'` server-side).
+- `backend/` — Express 5 + Mongoose API (CommonJS). Entry: `backend/server.js`. Routes in `backend/routes/` mounted at `/api/auth`, `/api/clubs`, `/api/events`, `/api/users`; schemas in `backend/models/` (Club, Event, Membership, Notice, User). **JWT auth** via `backend/utils/requireAuth.js` — mounted as `app.use('/api', requireAuth)` *after* `/api/auth` routes (register/login stay public); accepts `Authorization: Bearer` header OR `?token=` query (for `window.open` PDF link), sets `req.auth_user_id`. Shared executive-role guard in `backend/utils/requireExecutive.js` (write endpoints also take `user_id` in body/query and verify `role === 'executive'` server-side).
 - `frontend/` — Capacitor 9 Android app, plain JS + Tailwind (vendored in `frontend/vendor/` — Tailwind, Phosphor icons, flatpickr date/time picker, Chart.js; no CDN/build step). **Multipage**: 8 HTML files (`index.html` = auth; `clubs|notices|events|attendance|club-details|approvals|users.html` = dashboard pages) sharing `app.js`. Each page sets `<body data-page="...">` — `app.js` uses it for auth/exec redirects and to decide which loader to run; sidebar/navbar markup is duplicated per page (active link hardcoded with `side-active`). `attendance.html` shows the student's own record, or the exec tracker (charts) for executives.
 
 ## Running
@@ -17,7 +17,7 @@ UCHMS — university club management portal. Two independent apps, no monorepo t
 ## Gotchas
 
 - **`frontend/*.html` and `frontend/app.js` are duplicate copies of `frontend/www/`** (which is Capacitor's `webDir`). They are currently byte-identical — keep them that way: edit one file, copy to the other (`www/` is what ships to Android, root is what Live Server serves). After changing web assets run `npx cap copy android` from `frontend/`.
-- **No auth enforcement.** Login/register return a JWT, but no route verifies it and the frontend never sends it. Every endpoint trusts `user_id` passed in the query string or body. Don't assume endpoints are protected; preserve this contract (or add middleware everywhere at once, not piecemeal).
+- **JWT is enforced.** Every `/api/*` route except `/api/auth/*` requires a valid token (`Authorization: Bearer` header or `?token=` query) — no/expired/bad token → 401. The frontend's `window.fetch` wrapper in `app.js` attaches the header automatically from `localStorage` (`ucms_token`), strips the session and redirects to `index.html` on 401 (skips `/auth/` URLs so wrong-password 401 still shows a toast). Body/query `user_id` is still used for RBAC (exec checks), but identity now also comes from the verified token.
 - Mongoose schemas use `snake_case` fields (`club_name`, `club_id`, `posted_by`) — match that style in both layers.
 - `.env` is gitignored via `*.env`; don't commit secrets or invent env vars beyond the three above.
 
@@ -25,5 +25,5 @@ UCHMS — university club management portal. Two independent apps, no monorepo t
 
 - `POST /api/auth/register`, `POST /api/auth/login` (rate-limited; 10 wrong passwords locks the account for 10 minutes)
 - `GET|POST /api/clubs`, `PATCH /api/clubs/:id`, `POST /api/clubs/apply`, `GET|PATCH /api/clubs/memberships[/:id]`, `GET|POST /api/clubs/notices`, `PATCH|DELETE /api/clubs/notices/:id`
-- `GET|POST /api/events`, `POST /api/events/:id/rsvp`, `PATCH /api/events/:id/attendance`, `GET /api/events/portfolio/:user_id` (PDF via pdfkit), `GET /api/events/attendance/overview` (exec-only tracker: totals/clubs/members/timeline), `GET /api/events/attendance/mine/:user_id` (student's own record)
+- `GET|POST /api/events`, `POST /api/events/:id/rsvp`, `PATCH /api/events/:id/attendance` (accepts optional `target_user_id` — exec can mark any registrant, defaults to own), `GET /api/events/:id/registrants` (exec-only, populated names/ids/dept), `GET /api/events/portfolio/:user_id` (PDF via pdfkit, usable with `?token=`), `GET /api/events/attendance/overview` (exec-only tracker: totals/clubs/members/timeline), `GET /api/events/attendance/mine/:user_id` (student's own record)
 - `GET /api/users`, `PATCH /api/users/:id/role`, `DELETE /api/users/:id` — executive-only (list excludes `password_hash`; can't change/delete your own account; delete cascades memberships + posted notices)

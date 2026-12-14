@@ -45,19 +45,43 @@ router.post('/:id/rsvp', async (req, res) => {
   }
 });
 
-// Executive Marks Attendance (FR-TAC-04) — executive only
+// Executive Marks Attendance (FR-TAC-04) — executive only.
+// Marks the exec's own record by default, or any registrant's when
+// target_user_id is sent (the executive attendance panel does this).
 router.patch('/:id/attendance', async (req, res) => {
   try {
-    const { user_id, attended_status, role } = req.body;
+    const { user_id, target_user_id, attended_status, role } = req.body;
     if (!(await requireExecutive(user_id, res))) return;
     const event = await Event.findById(req.params.id);
-    const record = event.registration_records.find((r) => r.user_id.toString() === user_id);
+    if (!event) return res.status(404).json({ error: 'Event not found' });
+    const target = target_user_id || user_id;
+    const record = event.registration_records.find((r) => r.user_id.toString() === target);
     if (!record) return res.status(404).json({ error: 'Registration record not found.' });
 
     record.attended_status = attended_status;
     if (role) record.role = role;
     await event.save();
     res.json({ message: 'Attendance updated!', event });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Registrant list for the executive attendance panel — executive only
+router.get('/:id/registrants', async (req, res) => {
+  try {
+    if (!(await requireExecutive(req.query.user_id, res))) return;
+    const event = await Event.findById(req.params.id)
+      .populate('registration_records.user_id', 'full_name student_id department');
+    if (!event) return res.status(404).json({ error: 'Event not found' });
+    res.json(event.registration_records.map((r) => ({
+      user_id: r.user_id && r.user_id._id ? r.user_id._id.toString() : String(r.user_id),
+      full_name: r.user_id && r.user_id.full_name ? r.user_id.full_name : 'Unknown',
+      student_id: r.user_id && r.user_id.student_id ? r.user_id.student_id : '-',
+      department: r.user_id && r.user_id.department ? r.user_id.department : '-',
+      attended_status: !!r.attended_status,
+      role: r.role
+    })));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

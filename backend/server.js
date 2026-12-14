@@ -8,6 +8,7 @@ const authRoutes = require('./routes/authRoutes');
 const clubRoutes = require('./routes/clubRoutes');
 const eventRoutes = require('./routes/eventRoutes');
 const userRoutes = require('./routes/userRoutes');
+const requireAuth = require('./utils/requireAuth');
 
 const app = express();
 app.use(cors());
@@ -21,7 +22,10 @@ app.use((req, res, next) => {
   next();
 });
 
+// Register + login are public (rate-limited inside authRoutes).
 app.use('/api/auth', authRoutes);
+// Everything else under /api requires a valid JWT (see utils/requireAuth.js).
+app.use('/api', requireAuth);
 app.use('/api/clubs', clubRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/users', userRoutes);
