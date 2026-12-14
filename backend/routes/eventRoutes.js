@@ -63,6 +63,123 @@ router.patch('/:id/attendance', async (req, res) => {
   }
 });
 
+// Attendance overview — executive only (club-wise, member-wise, monthly tracker)
+router.get('/attendance/overview', async (req, res) => {
+  try {
+    if (!(await requireExecutive(req.query.user_id, res))) return;
+    const events = await Event.find()
+      .populate('club_id', 'club_name')
+      .populate('registration_records.user_id', 'full_name student_id department');
+
+    const clubs = new Map();
+    const members = new Map();
+    const months = new Map();
+    let totalRegistered = 0;
+    let totalAttended = 0;
+
+    for (const ev of events) {
+      const clubName = ev.club_id ? ev.club_id.club_name : 'Unknown Club';
+      const ym = ev.date_time.toISOString().slice(0, 7);
+      const club = clubs.get(clubName) || { club_name: clubName, registered: 0, attended: 0 };
+      const mon = months.get(ym) || { month: ym, registered: 0, attended: 0 };
+
+      for (const r of ev.registration_records) {
+        totalRegistered++;
+        const didAttend = !!r.attended_status;
+        if (didAttend) totalAttended++;
+        club.registered++;
+        mon.registered++;
+        if (didAttend) { club.attended++; mon.attended++; }
+
+        const u = r.user_id;
+        const key = u && u._id ? u._id.toString() : String(r.user_id);
+        const m = members.get(key) || {
+          user_id: key,
+          full_name: u && u.full_name ? u.full_name : 'Unknown',
+          student_id: u && u.student_id ? u.student_id : '-',
+          department: u && u.department ? u.department : '-',
+          registered: 0,
+          attended: 0
+        };
+        m.registered++;
+        if (didAttend) m.attended++;
+        members.set(key, m);
+      }
+      clubs.set(clubName, club);
+      months.set(ym, mon);
+    }
+
+    const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+    res.json({
+      totals: {
+        events: events.length,
+        registered: totalRegistered,
+        attended: totalAttended,
+        rate: pct(totalAttended, totalRegistered),
+        members: members.size
+      },
+      clubs: [...clubs.values()].map(c => ({ ...c, rate: pct(c.attended, c.registered) })),
+      members: [...members.values()]
+        .map(m => ({ ...m, rate: pct(m.attended, m.registered) }))
+        .sort((a, b) => b.rate - a.rate || b.registered - a.registered),
+      timeline: [...months.values()].sort((a, b) => a.month.localeCompare(b.month))
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// One student's own attendance record
+router.get('/attendance/mine/:user_id', async (req, res) => {
+  try {
+    const userId = req.params.user_id;
+    const events = await Event.find({ 'registration_records.user_id': userId })
+      .populate('club_id', 'club_name')
+      .sort({ date_time: -1 });
+
+    const clubs = new Map();
+    const history = [];
+    let registered = 0;
+    let attended = 0;
+
+    for (const ev of events) {
+      const rec = ev.registration_records.find(r => r.user_id.toString() === userId);
+      if (!rec) continue;
+      registered++;
+      const didAttend = !!rec.attended_status;
+      if (didAttend) attended++;
+      const clubName = ev.club_id ? ev.club_id.club_name : 'Unknown Club';
+      const c = clubs.get(clubName) || { club_name: clubName, registered: 0, attended: 0 };
+      c.registered++;
+      if (didAttend) c.attended++;
+      clubs.set(clubName, c);
+      history.push({
+        event_id: ev._id,
+        title: ev.title,
+        club_name: clubName,
+        date_time: ev.date_time,
+        venue: ev.venue,
+        attended: didAttend,
+        role: rec.role
+      });
+    }
+
+    const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+    res.json({
+      totals: {
+        registered,
+        attended,
+        missed: registered - attended,
+        rate: pct(attended, registered)
+      },
+      clubs: [...clubs.values()].map(c => ({ ...c, rate: pct(c.attended, c.registered) })),
+      history
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Generate Co-Curricular Performance PDF Portfolio (FR-STRAT-01)
 router.get('/portfolio/:user_id', async (req, res) => {
   try {

@@ -5,7 +5,7 @@ UCHMS — university club management portal. Two independent apps, no monorepo t
 ## Layout
 
 - `backend/` — Express 5 + Mongoose API (CommonJS). Entry: `backend/server.js`. Routes in `backend/routes/` mounted at `/api/auth`, `/api/clubs`, `/api/events`, `/api/users`; schemas in `backend/models/` (Club, Event, Membership, Notice, User). Shared executive-role guard in `backend/utils/requireExecutive.js` (no auth middleware — write endpoints take `user_id` in body/query and verify `role === 'executive'` server-side).
-- `frontend/` — Capacitor 9 Android app, plain JS + Tailwind (vendored in `frontend/vendor/` — Tailwind, Phosphor icons, flatpickr date/time picker; no CDN/build step). **Multipage**: 7 HTML files (`index.html` = auth; `clubs|notices|events|club-details|approvals|users.html` = dashboard pages) sharing `app.js`. Each page sets `<body data-page="...">` — `app.js` uses it for auth/exec redirects and to decide which loader to run; sidebar/navbar markup is duplicated per page (active link hardcoded with `side-active`).
+- `frontend/` — Capacitor 9 Android app, plain JS + Tailwind (vendored in `frontend/vendor/` — Tailwind, Phosphor icons, flatpickr date/time picker, Chart.js; no CDN/build step). **Multipage**: 8 HTML files (`index.html` = auth; `clubs|notices|events|attendance|club-details|approvals|users.html` = dashboard pages) sharing `app.js`. Each page sets `<body data-page="...">` — `app.js` uses it for auth/exec redirects and to decide which loader to run; sidebar/navbar markup is duplicated per page (active link hardcoded with `side-active`). `attendance.html` shows the student's own record, or the exec tracker (charts) for executives.
 
 ## Running
 
@@ -25,5 +25,5 @@ UCHMS — university club management portal. Two independent apps, no monorepo t
 
 - `POST /api/auth/register`, `POST /api/auth/login` (rate-limited; 10 wrong passwords locks the account for 10 minutes)
 - `GET|POST /api/clubs`, `PATCH /api/clubs/:id`, `POST /api/clubs/apply`, `GET|PATCH /api/clubs/memberships[/:id]`, `GET|POST /api/clubs/notices`, `PATCH|DELETE /api/clubs/notices/:id`
-- `GET|POST /api/events`, `POST /api/events/:id/rsvp`, `PATCH /api/events/:id/attendance`, `GET /api/events/portfolio/:user_id` (PDF via pdfkit)
+- `GET|POST /api/events`, `POST /api/events/:id/rsvp`, `PATCH /api/events/:id/attendance`, `GET /api/events/portfolio/:user_id` (PDF via pdfkit), `GET /api/events/attendance/overview` (exec-only tracker: totals/clubs/members/timeline), `GET /api/events/attendance/mine/:user_id` (student's own record)
 - `GET /api/users`, `PATCH /api/users/:id/role`, `DELETE /api/users/:id` — executive-only (list excludes `password_hash`; can't change/delete your own account; delete cascades memberships + posted notices)

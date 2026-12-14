@@ -113,7 +113,7 @@ Then log out and log back in (the role is cached in `localStorage`).
 
 - `POST /api/auth/register`, `POST /api/auth/login` (rate-limited; 10 wrong passwords → 10-minute account lockout)
 - `GET|POST /api/clubs`, `PATCH /api/clubs/:id`, `POST /api/clubs/apply`, `GET|PATCH /api/clubs/memberships[/:id]`, `GET|POST /api/clubs/notices`, `PATCH|DELETE /api/clubs/notices/:id`
-- `GET|POST /api/events`, `POST /api/events/:id/rsvp`, `PATCH /api/events/:id/attendance`, `GET /api/events/portfolio/:user_id` (PDF)
+- `GET|POST /api/events`, `POST /api/events/:id/rsvp`, `PATCH /api/events/:id/attendance`, `GET /api/events/portfolio/:user_id` (PDF), `GET /api/events/attendance/overview` (exec-only), `GET /api/events/attendance/mine/:user_id`
 - `GET /api/users`, `PATCH /api/users/:id/role`, `DELETE /api/users/:id` (executive-only)
 
 > **Known limitation:** no auth middleware — routes trust `user_id` passed in the request (JWTs are issued but not verified). See `AGENTS.md`.

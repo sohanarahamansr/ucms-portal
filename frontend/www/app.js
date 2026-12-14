@@ -607,10 +607,201 @@ async function deleteUser(id) {
   }
 }
 
+// ================= Attendance (student view + executive tracker) =================
+const attCharts = {};
+const attChartColors = {
+  indigo: "#4f46e5",
+  indigoLight: "#a5b4fc",
+  emerald: "#10b981",
+  amber: "#f59e0b",
+  rose: "#f43f5e"
+};
+
+function makeChart(canvasId, config) {
+  const el = document.getElementById(canvasId);
+  if (!el || !window.Chart) return;
+  if (attCharts[canvasId]) attCharts[canvasId].destroy();
+  attCharts[canvasId] = new Chart(el, config);
+}
+
+function attCard(label, value, icon, color) {
+  return `
+    <div class="border rounded-lg p-3 bg-slate-50">
+      <p class="text-xs font-semibold text-slate-500 flex items-center gap-1"><i class="ph ${icon} ${color}"></i> ${label}</p>
+      <p class="text-xl font-bold ${color}">${value}</p>
+    </div>`;
+}
+
+async function loadAttendance() {
+  const execPanel = document.getElementById("exec-att-panel");
+  const studentPanel = document.getElementById("student-att-panel");
+  execPanel.classList.toggle("hidden", !isExecutive());
+  studentPanel.classList.toggle("hidden", isExecutive());
+  if (isExecutive()) await loadExecAttendance();
+  else await loadMyAttendance();
+}
+
+// ---- Executive: club + member tracker ----
+let allAttMembers = [];
+
+async function loadExecAttendance() {
+  const res = await fetch(`${API_URL}/events/attendance/overview?user_id=${currentUser.id}`);
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    showToast(data.error || "Failed to load attendance data.", "error");
+    return;
+  }
+  const data = await res.json();
+  const t = data.totals;
+
+  document.getElementById("att-stat-cards").innerHTML =
+    attCard("Events Held", t.events, "ph-calendar-check", "text-indigo-600") +
+    attCard("Total Registrations", t.registered, "ph-ticket", "text-slate-600") +
+    attCard("Attended", t.attended, "ph-check-circle", "text-emerald-600") +
+    attCard("Overall Rate", t.rate + "%", "ph-chart-bar", "text-amber-600");
+
+  // Club-wise grouped bars
+  makeChart("club-chart", {
+    type: "bar",
+    data: {
+      labels: data.clubs.map(c => c.club_name),
+      datasets: [
+        { label: "Registered", data: data.clubs.map(c => c.registered), backgroundColor: attChartColors.indigoLight, borderRadius: 6 },
+        { label: "Attended", data: data.clubs.map(c => c.attended), backgroundColor: attChartColors.indigo, borderRadius: 6 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 11 } } } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { ticks: { font: { size: 10 } } } }
+    }
+  });
+
+  // Monthly line
+  const monthLabels = data.timeline.map(m => m.month);
+  makeChart("month-chart", {
+    type: "line",
+    data: {
+      labels: monthLabels,
+      datasets: [
+        { label: "Registered", data: data.timeline.map(m => m.registered), borderColor: attChartColors.indigoLight, backgroundColor: "rgba(165,180,252,.25)", fill: true, tension: 0.35, pointRadius: 4 },
+        { label: "Attended", data: data.timeline.map(m => m.attended), borderColor: attChartColors.emerald, backgroundColor: "rgba(16,185,129,.2)", fill: true, tension: 0.35, pointRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 11 } } } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { ticks: { font: { size: 10 } } } }
+    }
+  });
+
+  allAttMembers = data.members;
+  renderAttMembers();
+}
+
+function filterAttMembers() {
+  renderAttMembers(document.getElementById("att-member-search").value);
+}
+
+function renderAttMembers(filter = "") {
+  const f = filter.toLowerCase();
+  const list = allAttMembers.filter(m =>
+    !f ||
+    m.full_name.toLowerCase().includes(f) ||
+    m.student_id.toLowerCase().includes(f) ||
+    m.department.toLowerCase().includes(f)
+  );
+  document.getElementById("att-members-list").innerHTML = list.length === 0
+    ? `<p class="text-sm text-slate-500 flex items-center gap-2"><i class="ph ph-student"></i> No members found.</p>`
+    : list.map(m => `
+      <div class="border p-3 rounded flex flex-wrap justify-between items-center gap-3">
+        <div class="min-w-0">
+          <p class="font-bold text-sm flex items-center gap-1.5"><i class="ph ph-student"></i> ${m.full_name}
+            <span class="text-xs font-normal text-slate-500">${m.student_id} • ${m.department}</span>
+          </p>
+          <div class="flex items-center gap-2 mt-1.5">
+            <div class="flex-1 max-w-40 bg-slate-200 rounded-full overflow-hidden">
+              <div class="att-rate-bar" style="width: ${m.rate}%"></div>
+            </div>
+            <span class="text-xs font-bold ${m.rate >= 75 ? 'text-emerald-600' : m.rate >= 40 ? 'text-amber-600' : 'text-rose-600'}">${m.rate}%</span>
+          </div>
+        </div>
+        <span class="text-xs font-semibold text-slate-600 whitespace-nowrap">
+          <i class="ph ph-check-circle text-emerald-600"></i> ${m.attended} / ${m.registered} attended
+        </span>
+      </div>`).join("");
+}
+
+// ---- Student: my own attendance ----
+async function loadMyAttendance() {
+  const res = await fetch(`${API_URL}/events/attendance/mine/${currentUser.id}`);
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    showToast(data.error || "Failed to load your attendance.", "error");
+    return;
+  }
+  const data = await res.json();
+  const t = data.totals;
+
+  document.getElementById("my-att-cards").innerHTML =
+    attCard("Registered", t.registered, "ph-ticket", "text-indigo-600") +
+    attCard("Attended", t.attended, "ph-check-circle", "text-emerald-600") +
+    attCard("Not Attended", t.missed, "ph-x-circle", "text-rose-600") +
+    attCard("Attendance Rate", t.rate + "%", "ph-chart-bar", "text-amber-600");
+
+  makeChart("my-pie-chart", {
+    type: "doughnut",
+    data: {
+      labels: ["Attended", "Not Attended"],
+      datasets: [{
+        data: [t.attended, t.missed],
+        backgroundColor: [attChartColors.emerald, attChartColors.rose],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: "bottom", labels: { font: { size: 11 } } }
+      }
+    }
+  });
+
+  makeChart("my-club-chart", {
+    type: "bar",
+    data: {
+      labels: data.clubs.map(c => c.club_name),
+      datasets: [
+        { label: "Attended", data: data.clubs.map(c => c.attended), backgroundColor: attChartColors.indigo, borderRadius: 6 },
+        { label: "Registered", data: data.clubs.map(c => c.registered), backgroundColor: attChartColors.indigoLight, borderRadius: 6 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { font: { size: 11 } } } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } }, x: { ticks: { font: { size: 10 } } } }
+    }
+  });
+
+  document.getElementById("my-att-history").innerHTML = data.history.length === 0
+    ? `<p class="text-sm text-slate-500 flex items-center gap-2"><i class="ph ph-calendar"></i> You haven't registered for any events yet.</p>`
+    : data.history.map(h => `
+      <div class="border p-3 rounded flex flex-wrap justify-between items-center gap-3">
+        <div class="min-w-0">
+          <p class="font-bold text-sm flex items-center gap-1.5"><i class="ph ph-calendar-check"></i> ${h.title}</p>
+          <p class="text-xs text-slate-600"><i class="ph ph-buildings"></i> ${h.club_name} • <i class="ph ph-clock"></i> ${new Date(h.date_time).toLocaleString()} • <i class="ph ph-map-pin"></i> ${h.venue}</p>
+        </div>
+        <span class="text-xs font-bold px-2.5 py-1 rounded whitespace-nowrap ${h.attended ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+          <i class="ph ${h.attended ? 'ph-check-circle' : 'ph-clock'}"></i> ${h.attended ? 'Attended' : 'Not Attended'}
+        </span>
+      </div>`).join("");
+}
+
 // ================= Page init =================
 if (currentUser && PAGE !== "auth") {
   if (PAGE === "clubs") loadClubs();
   if (PAGE === "notices") { populateClubDropdown("notice-club"); loadNotices(); }
+  if (PAGE === "attendance") loadAttendance();
   if (PAGE === "events") {
     populateClubDropdown("event-club");
     loadEvents();
